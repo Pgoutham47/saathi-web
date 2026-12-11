@@ -102,7 +102,6 @@ A short catch-up for anyone joining. Read this first, then `README.md` to run it
 
 ## 6. Known open issues
 
-- **CI is failing on GitHub:** in the API unit tests, one test worker crashed (374 of 377 tests passed). All 377 passed on our machine on 9 Dec. Not looked into yet.
 - Kotak and Bank of India statements may still be turned down (we didn't have a sample file to check).
 - Kannada and Hindi text needs a check by a native speaker.
 - There is no real SMS provider. Codes and reminders only go to the log.

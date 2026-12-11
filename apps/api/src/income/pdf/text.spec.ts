@@ -19,7 +19,9 @@ describe('reading a PDF within limits', () => {
   });
 
   it('stops a PDF that needs too much memory', async () => {
-    PDF_LIMITS.heapMb = 2;
+    // Loading the PDF library alone needs about 10 MB, so 6 MB runs out while reading. Don't go lower: with too little
+    // memory to even start, newer Node versions (22.23 in CI) crash the whole test process instead of the worker.
+    PDF_LIMITS.heapMb = 6;
     PDF_LIMITS.youngMb = 1;
     await expect(pdfLines(pdf)).rejects.toBeInstanceOf(PdfTooHeavyError);
   });
