@@ -1,0 +1,1 @@
+ALTER TABLE "applications" ADD COLUMN "skipped_facts" jsonb DEFAULT '[]' NOT NULL;

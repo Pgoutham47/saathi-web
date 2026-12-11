@@ -1,0 +1,44 @@
+# The only door to Saathi from the internet: HTTPS (certificate from Let's Encrypt, renewed automatically),
+# security headers for the web pages, and two routes:
+#   /api/*  → the API (the /api prefix is removed), the same paths the browser uses in development
+#   else    → the web app
+{
+	# No admin endpoint and no telemetry.
+	admin off
+}
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# Uploads are at most 10 MB (statements) or 12 MB (document photos) in the API itself.
+	request_body {
+		max_size 15MB
+	}
+
+	# "?" sets a header only when the app didn't: the API's own headers (for example the sandbox on documents) win.
+	header {
+		?Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		?X-Content-Type-Options "nosniff"
+		?Referrer-Policy "strict-origin-when-cross-origin"
+		?X-Frame-Options "DENY"
+		?Permissions-Policy "camera=(self), microphone=(self), geolocation=(), payment=()"
+		# Next.js puts small inline scripts in each page, hence 'unsafe-inline' for scripts (no third-party script is loaded).
+		?Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests"
+		-Server
+		-X-Powered-By
+	}
+
+	handle_path /api/* {
+		reverse_proxy api:4000
+	}
+
+	handle {
+		reverse_proxy web:3100
+	}
+
+	# Access log: method, path, status, timing and the client address. Paths hold ids only (no names or phones).
+	log {
+		output stdout
+		format json
+	}
+}

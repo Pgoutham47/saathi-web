@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5c70a093-cd66-4b71-a92e-e724b1918f62",
+  "prevIds": [
+    "8cbd2379-d4d8-4d48-a4d7-d8bb36ace438"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "applications",
+        "skipped_facts"
+      ],
+      "writes": [
+        "s|col|public.applications.skipped_facts",
+        "n|col|public.applications.skipped_facts",
+        "e|col|public.applications.skipped_facts"
+      ],
+      "reads": [
+        "n|tbl|public.applications",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "applications",
+        "name": "skipped_facts",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

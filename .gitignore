@@ -1,0 +1,15 @@
+node_modules/
+.next/
+dist/
+coverage/
+.env
+.env.local
+*.log
+.DS_Store
+*.tsbuildinfo
+# Uploaded document files (encrypted), never in the repo
+storage/
+
+# Production settings and local backups (secrets, personal data)
+deploy/env/*.env
+deploy/backups/

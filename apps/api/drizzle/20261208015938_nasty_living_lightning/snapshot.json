@@ -1,0 +1,124 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8cbd2379-d4d8-4d48-a4d7-d8bb36ace438",
+  "prevIds": [
+    "b68acabf-0256-475b-93d0-b7ee13badf6e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "group_members",
+        "consent_phone_tag"
+      ],
+      "writes": [
+        "s|col|public.group_members.consent_phone_tag",
+        "n|col|public.group_members.consent_phone_tag",
+        "e|col|public.group_members.consent_phone_tag"
+      ],
+      "reads": [
+        "n|tbl|public.group_members",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "group_members",
+        "consent_phone_last4"
+      ],
+      "writes": [
+        "s|col|public.group_members.consent_phone_last4",
+        "n|col|public.group_members.consent_phone_last4",
+        "e|col|public.group_members.consent_phone_last4"
+      ],
+      "reads": [
+        "n|tbl|public.group_members",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "group_members",
+        "group_members_consent_phone_idx"
+      ],
+      "writes": [
+        "s|idx|public.group_members_consent_phone_idx",
+        "n|idx|public.group_members_consent_phone_idx",
+        "e|idx|public.group_members_consent_phone_idx",
+        "n|rel|public.group_members_consent_phone_idx"
+      ],
+      "reads": [
+        "n|tbl|public.group_members",
+        "n|sch|public",
+        "n|col|public.group_members.consent_phone_tag"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_members",
+        "name": "consent_phone_tag",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_members",
+        "name": "consent_phone_last4",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "group_members",
+        "name": "group_members_consent_phone_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "consent_phone_tag",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

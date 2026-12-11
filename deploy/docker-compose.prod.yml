@@ -1,0 +1,76 @@
+# Saathi on one server in an India region (see docs/PRODUCTION.md). PostgreSQL is a managed database (DATABASE_URL in
+# api.env); the "local-db" profile runs one here instead, for a cheaper single-machine setup or a dress rehearsal.
+#
+#   docker compose -f deploy/docker-compose.prod.yml build                  # build both images from this repo
+#   docker compose -f deploy/docker-compose.prod.yml --profile tools run --rm migrate   # before each new version
+#   docker compose -f deploy/docker-compose.prod.yml up -d                 # start / update
+#
+# Only Caddy is reachable from the internet (80/443). The API and web app listen on the internal network only, so
+# nobody can reach the API without going through Caddy (which sets X-Forwarded-For; the API trusts exactly one proxy).
+
+name: saathi
+
+# Container logs (Caddy's include client IP addresses): small and short-lived.
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "20m", max-file: "5" }
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    logging: *logging
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS, e.g. saathi.example.in}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [api, web]
+
+  api:
+    image: ${API_IMAGE:-saathi-api:latest}
+    build: { context: .., dockerfile: apps/api/Dockerfile }
+    restart: unless-stopped
+    logging: *logging
+    env_file: ./env/api.env
+    environment:
+      NODE_ENV: production
+      TRUST_PROXY_HOPS: "1"
+      DOCUMENT_STORAGE_DIR: /data/documents
+    volumes:
+      # Encrypted document files. On the server this is a folder on its own disk, backed up daily (backup/backup.sh).
+      - ${DOCUMENTS_DIR:-/srv/saathi/documents}:/data/documents
+    expose: ["4000"]
+    # One copy only during the pilot: the agent's reminders and the monthly report run inside the API on a schedule.
+    deploy: { replicas: 1 }
+
+  web:
+    image: ${WEB_IMAGE:-saathi-web:latest}
+    build: { context: .., dockerfile: apps/web/Dockerfile }
+    restart: unless-stopped
+    logging: *logging
+    expose: ["3100"]
+
+  migrate:
+    image: ${API_IMAGE:-saathi-api:latest}
+    profiles: ["tools"]
+    env_file: ./env/api.env
+    command: ["node", "dist/scripts/migrate.js"]
+
+  db:
+    image: postgres:17-alpine
+    profiles: ["local-db"]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: saathi
+      POSTGRES_USER: saathi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD when using the local-db profile}
+    volumes: [db-data:/var/lib/postgresql/data]
+    expose: ["5432"]
+
+volumes:
+  caddy-data:
+  caddy-config:
+  db-data:

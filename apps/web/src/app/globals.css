@@ -1,0 +1,188 @@
+@import "tailwindcss";
+
+/* One calm palette, high contrast for bright sunlight on cheap screens. */
+@theme {
+  --color-brand: #0b5f4b;
+  --color-brand-dark: #084536;
+  --color-brand-soft: #e7f3ef;
+  --color-brand-tint: #f2f8f6;
+  --color-ink: #17201c;
+  --color-ink-soft: #56625c;
+  --color-ink-faint: #8a958f;
+  --color-line: #dde3e0;
+  --color-line-strong: #c5cec9;
+  --color-paper: #f3f5f3;
+  --color-danger: #b42318;
+  --color-danger-dark: #8a1a12;
+  --color-danger-soft: #fdecea;
+  --color-note: #fff6dc;
+  --color-note-line: #f1dc9c;
+  --color-warn: #8a5a00;
+
+  --shadow-card: 0 1px 2px rgb(15 30 24 / 0.04), 0 1px 3px rgb(15 30 24 / 0.05);
+  --shadow-raised: 0 2px 4px rgb(15 30 24 / 0.04), 0 6px 16px rgb(15 30 24 / 0.07);
+  --shadow-pop: 0 4px 10px rgb(15 30 24 / 0.08), 0 16px 40px rgb(15 30 24 / 0.16);
+  --shadow-bar: 0 -1px 0 rgb(15 30 24 / 0.06), 0 -6px 18px rgb(15 30 24 / 0.05);
+
+  /* No web fonts to download: Android and iOS ship Kannada and Devanagari fonts. */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Kannada", "Noto Sans Devanagari",
+    "Nirmala UI", sans-serif;
+
+  --animate-pop-in: pop-in 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-sheet-in: sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-shimmer: shimmer 1.4s linear infinite;
+
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes sheet-in {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+}
+
+/* A text box, number box or the face of a dropdown: one look everywhere. */
+@utility field {
+  min-height: 3rem;
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1.5px solid var(--color-line-strong);
+  background: white;
+  padding-inline: 0.875rem;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--color-ink);
+  outline: none;
+  transition:
+    border-color 120ms,
+    box-shadow 120ms,
+    background-color 120ms;
+  &::placeholder {
+    color: var(--color-ink-faint);
+  }
+  &:hover:not(:disabled) {
+    border-color: var(--color-ink-faint);
+  }
+  &:focus,
+  &:focus-visible,
+  &[aria-expanded="true"] {
+    border-color: var(--color-brand);
+    box-shadow: 0 0 0 3px rgb(11 95 75 / 0.16);
+    outline: none;
+  }
+  &:disabled,
+  &[aria-disabled="true"] {
+    background: var(--color-paper);
+    color: var(--color-ink-soft);
+    cursor: not-allowed;
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--color-danger);
+  }
+}
+
+/* The same box, a size smaller, for dense desktop screens. */
+@utility field-sm {
+  min-height: 2.5rem;
+  border-radius: 0.625rem;
+  padding-inline: 0.75rem;
+  font-size: 0.9375rem;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgb(11 95 75 / 0.18);
+}
+
+/* Visible focus for keyboard and switch users. */
+:focus-visible {
+  outline: 3px solid rgb(11 95 75 / 0.55);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+/* Numbers line up in tables and stats. */
+table,
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Number boxes without the tiny spinner arrows. */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Thin, quiet scroll bars inside panels. */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+/* Horizontal chip rows scroll without a bar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
