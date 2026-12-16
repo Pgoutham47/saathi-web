@@ -19,7 +19,7 @@ const REPORT = z.object({
   kind: z
     .enum([...DOCUMENT_KINDS, 'unknown'])
     .describe(
-      'aadhaar, pan, voter_id, driving_licence; address_proof = electricity/water bill, ration card, rent agreement; photo = a passport-size photo of a person; quotation = a seller’s price quotation or estimate; project_report; caste_certificate; rural_certificate; education_certificate; business_proof = shop, trade or vending licence; udyam_certificate; group_resolution = a self-help group’s resolution or meeting minutes deciding to borrow; other; unknown if you cannot tell.',
+      'aadhaar, pan, voter_id, driving_licence; address_proof = electricity/water bill, ration card, rent agreement; photo = a passport-size photo of a person; quotation = a seller’s price quotation or estimate; project_report; caste_certificate; rural_certificate; education_certificate; business_proof = shop, trade or vending licence; udyam_certificate; group_resolution = a self-help group’s resolution or meeting minutes deciding to borrow; business_accounts = a balance sheet, profit and loss account or income tax return; other; unknown if you cannot tell.',
     ),
   name: z.string().describe('The holder’s name in English letters (transliterate Kannada or Hindi). Empty if none.'),
   aadhaar_number: z.string().describe('Aadhaar card only: the 12-digit number as printed, digits only, X for each covered or masked digit. Empty otherwise.'),

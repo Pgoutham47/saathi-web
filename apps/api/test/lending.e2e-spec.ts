@@ -148,33 +148,33 @@ describe('Lender and agency side', () => {
     const suffix = randomUUID().slice(0, 8);
 
     // Set-up by an admin: the branch, its officer, and the route for MUDRA in Kolar.
-    await api.post('/desk/admin/organisations', { kind: 'lender', code: `canara-kolar-${suffix}`, name: 'Canara Bank, Kolar branch', district: 'kolar' }, admin.cookie).expect(201);
-    await api.post('/desk/admin/organisations', { kind: 'lender', code: `sbi-mysuru-${suffix}`, name: 'SBI, Mysuru branch', district: 'mysuru' }, admin.cookie).expect(201);
-    await api.post('/desk/admin/organisations', { kind: 'lender', code: `canara-kolar-${suffix}`, name: 'Again', district: 'kolar' }, admin.cookie).expect(409);
+    await api.post('/desk/admin/organisations', { kind: 'lender', code: `demo-kolar-${suffix}`, name: 'Demo Bank, Kolar branch', district: 'kolar' }, admin.cookie).expect(201);
+    await api.post('/desk/admin/organisations', { kind: 'lender', code: `demo-mysuru-${suffix}`, name: 'Demo Bank, Mysuru branch', district: 'mysuru' }, admin.cookie).expect(201);
+    await api.post('/desk/admin/organisations', { kind: 'lender', code: `demo-kolar-${suffix}`, name: 'Again', district: 'kolar' }, admin.cookie).expect(409);
     await api.post('/desk/admin/organisations', { kind: 'lender', code: 'x-bad', name: 'Nowhere', district: 'atlantis' }, admin.cookie).expect(400);
-    await api.post('/desk/admin/routes', { routeKey: 'mudra', district: 'kolar', organisationCode: `canara-kolar-${suffix}` }, admin.cookie).expect(200);
+    await api.post('/desk/admin/routes', { routeKey: 'mudra', district: 'kolar', organisationCode: `demo-kolar-${suffix}` }, admin.cookie).expect(200);
     const officer = await staff('lender');
     const other = await staff('lender');
     const agencyOfficer = await staff('agency');
     // An officer without a branch sees nothing; a lender can't be put in an agency office's place by mistake.
     await api.get('/desk/files', officer.cookie).expect(403);
-    await api.post('/desk/admin/members', { email: officer.email, organisationCode: `canara-kolar-${suffix}` }, admin.cookie).expect(200);
-    await api.post('/desk/admin/members', { email: other.email, organisationCode: `sbi-mysuru-${suffix}` }, admin.cookie).expect(200);
-    await api.post('/desk/admin/members', { email: agencyOfficer.email, organisationCode: `canara-kolar-${suffix}` }, admin.cookie).expect(409);
-    await api.post('/desk/admin/routes', { routeKey: 'mudra', district: 'kolar', organisationCode: `canara-kolar-${suffix}` }, officer.cookie).expect(403);
+    await api.post('/desk/admin/members', { email: officer.email, organisationCode: `demo-kolar-${suffix}` }, admin.cookie).expect(200);
+    await api.post('/desk/admin/members', { email: other.email, organisationCode: `demo-mysuru-${suffix}` }, admin.cookie).expect(200);
+    await api.post('/desk/admin/members', { email: agencyOfficer.email, organisationCode: `demo-kolar-${suffix}` }, admin.cookie).expect(409);
+    await api.post('/desk/admin/routes', { routeKey: 'mudra', district: 'kolar', organisationCode: `demo-kolar-${suffix}` }, officer.cookie).expect(403);
 
     // The tailor sends her approved MUDRA file, in Kannada. It goes to the Kolar branch.
     const tailor = await sentFile('kn', 'kolar', 'mudra');
-    expect(tailor.sent.sentTo).toEqual({ name: 'Canara Bank, Kolar branch', desk: 'lender' });
+    expect(tailor.sent.sentTo).toEqual({ name: 'Demo Bank, Kolar branch', desk: 'lender' });
     let status = (await api.get(`/applications/${tailor.id}/status`, tailor.cookie).expect(200)).body;
     expect(status.sent).toBe(true);
     expect(status.status).toBe('received');
-    expect(status.organisation.name).toBe('Canara Bank, Kolar branch');
+    expect(status.organisation.name).toBe('Demo Bank, Kolar branch');
     expect(status.steps.map((s: { type: string }) => s.type)).toEqual(['file.approved', 'file.received']);
 
     // The officer's inbox: the file, waiting on the officer.
     const inbox = (await api.get('/desk/files', officer.cookie).expect(200)).body;
-    expect(inbox.organisation.name).toBe('Canara Bank, Kolar branch');
+    expect(inbox.organisation.name).toBe('Demo Bank, Kolar branch');
     const row = inbox.files.find((f: { applicantName: string; status: string }) => f.status === 'received' && f.applicantName === NAME);
     expect(row).toMatchObject({ schemeName: 'PM MUDRA loan', amount: 50000, district: 'kolar', waitingOn: 'officer', openRequests: 0 });
     const fileId = row.id as string;
@@ -362,6 +362,8 @@ describe('Lender and agency side', () => {
     expect(tailor.sent.sentTo).toBeNull();
     let status = (await api.get(`/applications/${tailor.id}/status`, tailor.cookie).expect(200)).body;
     expect(status.status).toBe('unrouted');
+    // The applicant is told plainly that no office has it yet, not just "sent".
+    expect((await api.get(`/applications/${tailor.id}/file`, tailor.cookie).expect(200)).body.waitingForOffice).toBe(true);
     expect((await app.get(FileStatusService).waitingFiles({ olderThanDays: 0 })).find((w) => w.applicationId === tailor.id)?.waitingOn).toBe('admin');
     const setup = (await api.get('/desk/admin/organisations', admin.cookie).expect(200)).body;
     expect(setup.unrouted.length).toBeGreaterThan(0);
@@ -370,6 +372,7 @@ describe('Lender and agency side', () => {
     await api.post('/desk/admin/organisations', { kind: 'agency', code: `kswdc-ckb-${suffix}`, name: 'Women Development Corporation, Chikkaballapur', district: 'chikkaballapur' }, admin.cookie).expect(201);
     const routed = (await api.post('/desk/admin/routes', { routeKey: '@agency', district: 'chikkaballapur', organisationCode: `kswdc-ckb-${suffix}` }, admin.cookie).expect(200)).body;
     expect(routed.routed).toBeGreaterThanOrEqual(1);
+    expect((await api.get(`/applications/${tailor.id}/file`, tailor.cookie).expect(200)).body.waitingForOffice).toBe(false);
     const officer = await staff('agency');
     await api.post('/desk/admin/members', { email: officer.email, organisationCode: `kswdc-ckb-${suffix}` }, admin.cookie).expect(200);
 

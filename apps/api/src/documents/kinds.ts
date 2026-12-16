@@ -32,6 +32,11 @@ export const KIND_LABELS: Record<DocumentKind, Text> = {
   other: t('Other document', 'ಇತರ ದಾಖಲೆ', 'अन्य दस्तावेज़'),
   // Phase 6
   group_resolution: t("The group's resolution to borrow, signed by members", 'ಸದಸ್ಯರು ಸಹಿ ಮಾಡಿದ ಸಾಲ ಪಡೆಯುವ ಸಂಘದ ನಿರ್ಣಯ', 'सदस्यों के हस्ताक्षर वाला समूह का कर्ज़ लेने का प्रस्ताव'),
+  business_accounts: t(
+    'Balance sheet, profit and loss account or tax return',
+    'ಆಸ್ತಿ-ಹೊಣೆ ಪಟ್ಟಿ, ಲಾಭ-ನಷ್ಟ ಲೆಕ್ಕ ಅಥವಾ ತೆರಿಗೆ ರಿಟರ್ನ್',
+    'बैलेंस शीट, लाभ-हानि खाता या टैक्स रिटर्न',
+  ),
 };
 
 /** Kinds that carry the holder's name, so the name on them must match the applicant's. */

@@ -9,6 +9,7 @@ import type { ExistingLoan } from '../interview/interview.repository.js';
 import { displayValue, FACT_BY_KEY, FACTS, type FactKey, type Facts, type Text } from '../profile/facts.js';
 import type { SchemeData } from '../schemes/scheme.schema.js';
 import type { FileIncome } from './income.js';
+import type { FileIncomeStory } from './income-story.js';
 import { groupFileSection, type GroupFileInfo } from '../groups/group-file.js';
 
 const t = (en: string, kn: string, hi: string): Text => ({ en, kn, hi });
@@ -24,7 +25,7 @@ export interface FileField {
 }
 
 export interface FileSection {
-  id: 'applicant' | 'path' | 'loan' | 'business' | 'udyam' | 'loans' | 'income' | 'documents' | 'group';
+  id: 'applicant' | 'path' | 'loan' | 'business' | 'udyam' | 'loans' | 'income' | 'income_story' | 'documents' | 'group';
   title: Text;
   fields: FileField[];
 }
@@ -41,6 +42,8 @@ export interface FileInputs {
   income: FileIncome | null;
   /** Phase 6: the group, when the applicant is an SHG or group enterprise. */
   group?: GroupFileInfo | null;
+  /** The income detective's finished story about the proof as it is now (the agent team). */
+  story?: FileIncomeStory | null;
 }
 
 /** Facts that go on the application, with a short form label. Field-research questions stay out. */
@@ -139,6 +142,29 @@ function incomeFields(income: FileIncome | null): FileField[] {
   return fields;
 }
 
+const STRENGTH: Record<FileIncomeStory['points'][number]['strength'], Text> = {
+  strong: t('Strong proof', 'ಬಲವಾದ ಪುರಾವೆ', 'पक्का सबूत'),
+  medium: t('Some proof', 'ಸ್ವಲ್ಪ ಪುರಾವೆ', 'कुछ सबूत'),
+  weak: t('Weak proof', 'ದುರ್ಬಲ ಪುರಾವೆ', 'कमज़ोर सबूत'),
+};
+const STORY_NOTE = t(
+  "Written by Saathi's AI from the statements and photos, with the owner's answers. It may be wrong: check it against the statements. The figures in the Income section come from Saathi's fixed rules, not from the AI.",
+  'ಸ್ಟೇಟ್‌ಮೆಂಟ್ ಮತ್ತು ಫೋಟೋಗಳಿಂದ, ಮಾಲೀಕರ ಉತ್ತರಗಳೊಂದಿಗೆ ಸಾಥಿಯ AI ಬರೆದದ್ದು. ಇದು ತಪ್ಪಾಗಿರಬಹುದು: ಸ್ಟೇಟ್‌ಮೆಂಟ್‌ಗಳೊಂದಿಗೆ ಹೋಲಿಸಿ ನೋಡಿ. ಆದಾಯ ವಿಭಾಗದ ಅಂಕಿಗಳು ಸಾಥಿಯ ನಿಗದಿತ ನಿಯಮಗಳಿಂದ ಬಂದವು, AI ಇಂದ ಅಲ್ಲ.',
+  'साथी के AI ने स्टेटमेंट और फ़ोटो से, मालिक के जवाबों के साथ लिखा। यह ग़लत हो सकता है: स्टेटमेंट से मिलाकर देखें। आमदनी वाले हिस्से के आँकड़े साथी के तय नियमों से हैं, AI से नहीं।',
+);
+
+/** The detective's story as file fields: English for the bank, the owner's language where they read it. */
+function storyFields(story: FileIncomeStory): FileField[] {
+  const said = (s: { en: string; local: string }): Text => ({ en: s.en, kn: story.language === 'kn' ? s.local : s.en, hi: story.language === 'hi' ? s.local : s.en });
+  return [
+    { label: t('In short', 'ಸಂಕ್ಷಿಪ್ತವಾಗಿ', 'संक्षेप में'), value: said(story.summary) },
+    ...story.points.map((p) => ({ label: STRENGTH[p.strength], value: said(p.claim) })),
+    ...story.concerns.map((c) => ({ label: t('A bank may ask', 'ಬ್ಯಾಂಕ್ ಕೇಳಬಹುದು', 'बैंक पूछ सकता है'), value: said(c.text) })),
+    ...story.answers.map((a) => ({ label: said(a.question), value: each((lang) => `${t("Owner's answer", 'ಮಾಲೀಕರ ಉತ್ತರ', 'मालिक का जवाब')[lang]}: ${a.answer}`) })),
+    { label: t('Note', 'ಸೂಚನೆ', 'ध्यान दें'), value: STORY_NOTE },
+  ];
+}
+
 /** Everything in one place, in the order a scheme or lender's form asks for it. */
 export function buildFile(input: FileInputs) {
   const { choice, facts, scheme } = input;
@@ -215,6 +241,7 @@ export function buildFile(input: FileInputs) {
         : [{ label: t('Current loans', 'ಈಗಿನ ಸಾಲಗಳು', 'अभी के कर्ज़'), value: t('None', 'ಇಲ್ಲ', 'कोई नहीं') }],
     },
     { id: 'income', title: t('Income', 'ಆದಾಯ', 'आमदनी'), fields: incomeFields(input.income) },
+    ...(input.story ? [{ id: 'income_story' as const, title: t('How the business earns', 'ವ್ಯಾಪಾರ ಹೇಗೆ ಗಳಿಸುತ್ತದೆ', 'कारोबार कैसे कमाता है'), fields: storyFields(input.story) }] : []),
     {
       id: 'documents',
       title: t('Documents', 'ದಾಖಲೆಗಳು', 'दस्तावेज़'),
@@ -251,9 +278,13 @@ export function buildFile(input: FileInputs) {
     loans: input.loans.map((l) => ({ id: l.id, lenderType: l.lenderType, amount: l.amount, rateBasisPoints: l.rateBasisPoints, ratePeriod: l.ratePeriod })),
     documents: input.checklist.flatMap((i) => i.accepted.map((d) => ({ requirement: i.requirement.id, id: d.id, kind: d.kind }))),
     income: input.income,
+    ...(input.story ? { incomeStory: input.story } : {}),
     ...(group ? { group: group.data } : {}),
   };
-  const missing = input.checklist.filter((i) => i.requirement.required && i.status !== 'done' && i.status !== 'income_step').map((i) => i.requirement.id);
+  // A required bank statement or passbook comes with the income proof: until that is added, it is missing too, so the file can't be approved.
+  const missing = input.checklist
+    .filter((i) => i.requirement.required && i.status !== 'done' && (i.status !== 'income_step' || !input.income))
+    .map((i) => i.requirement.id);
   return { sections, data, digest: digestOf({ sections, data }), missing };
 }
 

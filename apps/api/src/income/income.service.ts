@@ -8,6 +8,7 @@ import { yearlyCost } from '../interview/loan-cost.js';
 import { UsersRepository } from '../users/users.repository.js';
 import type { User } from '../users/user.js';
 import { summarize, type IncomeSummary } from './analysis/summary.js';
+import { IncomeChanges } from './income-changes.js';
 import { IncomeRepository, type IncomeDocumentRow } from './income.repository.js';
 import { SUPPORTED } from './parse/formats.js';
 import { isPdf, readStatementFile } from './parse/read-file.js';
@@ -52,6 +53,7 @@ export class IncomeService {
     private readonly users: UsersRepository,
     private readonly consent: ConsentService,
     private readonly audit: AuditService,
+    private readonly changes: IncomeChanges,
   ) {}
 
   async view(applicationId: string, user: User) {
@@ -135,6 +137,7 @@ export class IncomeService {
       actorId: user.id,
       details: { applicationId, trust: view.summary.trust, documents: view.documents.length },
     });
+    await this.changes.publish(applicationId);
     return { ...view, added: row.id };
   }
 
@@ -150,6 +153,7 @@ export class IncomeService {
     const removed = await this.repo.remove(applicationId, id);
     if (!removed) throw new NotFoundException('No such file.');
     await this.audit.record('income.document-removed', { actorId: user.id, details: { applicationId, documentId: id, kind: removed.kind } });
+    await this.changes.publish(applicationId);
     return this.build(applicationId, user);
   }
 

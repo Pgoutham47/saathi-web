@@ -7,6 +7,7 @@ import { useLanguage } from "@/i18n/language";
 import type { MessageKey } from "@/i18n/messages";
 import { api, ApiError, getMe, type Text } from "@/lib/api";
 import { AadhaarCover } from "@/components/aadhaar-cover";
+import { NeverGiveUp } from "@/components/never-give-up";
 import { COVERABLE, uploadDocument } from "@/lib/documents-api";
 import { rupees, type ApplicantRequest, type ApplicantStatus } from "@/lib/desk-api";
 import { errorKey } from "@/lib/errors";
@@ -96,6 +97,8 @@ export function ApplicationStatus({ applicationId }: { applicationId: string }) 
       {status.openRequests.map((request) => (
         <RequestReply key={request.id} applicationId={applicationId} request={request} orgName={name} onDone={load} />
       ))}
+
+      <NeverGiveUp applicationId={applicationId} version={`${status.status}:${status.steps.length}`} requests={status.openRequests} />
 
       <ol className="flex flex-col gap-0 border-l-2 border-brand pl-4">
         {status.steps.map((step) => (

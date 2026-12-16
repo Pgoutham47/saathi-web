@@ -1,4 +1,4 @@
-import { Test } from '@nestjs/testing';
+import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
@@ -8,8 +8,9 @@ import { configureApp } from '../../src/app.setup.js';
 export const WEB = 'http://localhost:3100';
 
 /** A fresh app (fresh rate limits) with the same security settings as the real server. */
-export async function startApp() {
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+export async function startApp(override?: (builder: TestingModuleBuilder) => TestingModuleBuilder) {
+  const builder = Test.createTestingModule({ imports: [AppModule] });
+  const moduleRef = await (override ? override(builder) : builder).compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>({ logger: ['error'] });
   configureApp(app);
   await app.init();

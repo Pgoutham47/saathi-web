@@ -5,10 +5,15 @@ import { DESK_EN, DESK_HI, DESK_KN } from "./desk-messages";
 import { AGENT_EN, AGENT_HI, AGENT_KN } from "./agent-messages";
 import { DOCS_EN, DOCS_HI, DOCS_KN } from "./documents-messages";
 import { INCOME_EN, INCOME_HI, INCOME_KN } from "./income-messages";
+import { TEAM_EN, TEAM_HI, TEAM_KN } from "./team-messages";
+import { ESCAPE_EN, ESCAPE_HI, ESCAPE_KN } from "./team-moneylender-messages";
+import { BANK_MANAGER_EN, BANK_MANAGER_HI, BANK_MANAGER_KN } from "./team-bank-manager-messages";
+import { NGU_EN, NGU_HI, NGU_KN } from "./team-never-give-up-messages";
 import { SCORE_EN, SCORE_HI, SCORE_KN } from "./score-messages";
 import { GROUPS_EN, GROUPS_HI, GROUPS_KN } from "./groups-messages";
 import { JOURNEY_EN, JOURNEY_HI, JOURNEY_KN } from "./journey-messages";
 import { CONTROLS_EN, CONTROLS_HI, CONTROLS_KN } from "./controls-messages";
+import { REPORT_EN, REPORT_HI, REPORT_KN } from "./helper-report-messages";
 
 /**
  * Every word on screen, in the three launch languages.
@@ -97,6 +102,10 @@ const en = {
   ...APPLY_EN,
   ...DOCS_EN,
   ...INCOME_EN,
+  ...TEAM_EN,
+  ...ESCAPE_EN,
+  ...BANK_MANAGER_EN,
+  ...NGU_EN,
   ...DESK_EN,
   ...AGENT_EN,
   ...SCORE_EN,
@@ -104,6 +113,7 @@ const en = {
   ...JOURNEY_EN,
   ...CONTROLS_EN,
   ...OFFER_EN,
+  ...REPORT_EN,
 };
 
 export type MessageKey = keyof typeof en;
@@ -191,6 +201,10 @@ const kn: Record<MessageKey, string> = {
   ...APPLY_KN,
   ...DOCS_KN,
   ...INCOME_KN,
+  ...TEAM_KN,
+  ...ESCAPE_KN,
+  ...BANK_MANAGER_KN,
+  ...NGU_KN,
   ...DESK_KN,
   ...AGENT_KN,
   ...SCORE_KN,
@@ -198,6 +212,7 @@ const kn: Record<MessageKey, string> = {
   ...JOURNEY_KN,
   ...CONTROLS_KN,
   ...OFFER_KN,
+  ...REPORT_KN,
 };
 
 const hi: Record<MessageKey, string> = {
@@ -283,6 +298,10 @@ const hi: Record<MessageKey, string> = {
   ...APPLY_HI,
   ...DOCS_HI,
   ...INCOME_HI,
+  ...TEAM_HI,
+  ...ESCAPE_HI,
+  ...BANK_MANAGER_HI,
+  ...NGU_HI,
   ...DESK_HI,
   ...AGENT_HI,
   ...SCORE_HI,
@@ -290,6 +309,7 @@ const hi: Record<MessageKey, string> = {
   ...JOURNEY_HI,
   ...CONTROLS_HI,
   ...OFFER_HI,
+  ...REPORT_HI,
 };
 
 export const MESSAGES: Record<Language, Record<MessageKey, string>> = { en, kn, hi };

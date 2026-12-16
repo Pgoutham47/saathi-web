@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AppShell, Fold, LinkButton, ShellMessage } from "@/components/app-shell";
 import { ChoiceCards } from "@/components/controls";
+import { IncomeDetective } from "@/components/income-detective";
 import { Button, Card, ErrorText, Notice, Spinner } from "@/components/ui";
 import { useLanguage } from "@/i18n/language";
 import type { MessageKey } from "@/i18n/messages";
@@ -212,6 +213,8 @@ export default function IncomePage() {
           <p>{t("incPhotosOnly")}</p>
         </Notice>
       )}
+
+      <IncomeDetective applicationId={id} version={view.documents.map((d) => d.id).join(",")} photoKindLabel={(k) => t(`incPhoto.${k}` as MessageKey)} />
 
       <ErrorText>{error}</ErrorText>
 

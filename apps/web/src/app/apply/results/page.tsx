@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { AnswerInput, loanLine } from "@/components/answer";
 import { AppShell, Fold, LinkButton, RowLink, ShellMessage } from "@/components/app-shell";
+import { MoneylenderEscape } from "@/components/moneylender-escape";
 import { LockedNote } from "@/components/steps";
 import { Button, Card, ErrorText, Notice } from "@/components/ui";
 import { useLanguage } from "@/i18n/language";
@@ -185,6 +186,8 @@ export default function ResultsPage() {
           <p className="mt-3 text-sm text-ink-soft">{t("bankExample", { bank: String(results.loans[0].bankExamplePercent) })}</p>
         </Fold>
       )}
+
+      {results.loans.length > 0 && <MoneylenderEscape applicationId={id} version={`${results.loans.map((l) => l.id).join()}|${choice?.path}|${choice?.schemeId}`} />}
 
       {others.length > 0 && (
         <Fold title={t("chooseOthers", { count: String(others.length) })}>

@@ -78,7 +78,7 @@ The roles are `admin`, `lender`, `agency` and `federation`. Give each person the
 
 1. **Add the organisation:**
    - kind **Lender**
-   - a short code (for example `canara-kolar-main`)
+   - a short code (for example `bank-kolar-main`)
    - the branch's name and district
 2. **Add members:** the officer's email (the account from above) and the branch code. The officer now sees that
    branch's files only.

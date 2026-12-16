@@ -52,7 +52,10 @@ export function ActingBanner() {
         <span aria-hidden className="hidden size-9 shrink-0 items-center justify-center rounded-full bg-brand text-white lg:flex">
           <Icon d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM1 21a8 8 0 0 1 16 0M17 3.5a4 4 0 0 1 0 7M19 14a7 7 0 0 1 4 7" className="size-[18px]" />
         </span>
-        <p className="font-medium lg:flex-1">{acting.as === "helper" ? t("gActingHelper", { name }) : t("gActingLeader", { name })}</p>
+        <div className="flex flex-col gap-0.5 lg:flex-1">
+          <p className="font-medium">{acting.as === "helper" ? t("gActingHelper", { name }) : t("gActingLeader", { name })}</p>
+          {acting.as === "helper" && <p className="text-sm text-ink-soft">{t("hrActingFree")}</p>}
+        </div>
         <button
           type="button"
           onClick={stop}

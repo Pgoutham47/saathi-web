@@ -7,7 +7,7 @@ Code: `apps/api/src/lending/`. Tables: `apps/api/src/db/schema.ts` (Phase 4 bloc
 
 | Table | One row per | Key columns |
 |---|---|---|
-| `organisations` | bank branch (`kind = 'lender'`) or agency office (`kind = 'agency'`: DIC, KVIB, a corporation) | `code` (unique, e.g. `canara-kolar`), `name`, `district` (fact key such as `kolar`; null = all districts) |
+| `organisations` | bank branch (`kind = 'lender'`) or agency office (`kind = 'agency'`: DIC, KVIB, a corporation) | `code` (unique, e.g. `bank-kolar`), `name`, `district` (fact key such as `kolar`; null = all districts) |
 | `staff_memberships` | lender/agency officer | `user_id` → `organisation_id` |
 | `routing_rules` | route | `route_key` (scheme id, `bank_loan`, `@lender` or `@agency`), `district` (null = any), `organisation_id` |
 | `lending_files` | sent application (one per application) | `application_id`, `approval_id` (the exact approved file), `applicant_id`, `organisation_id` (null while `unrouted`), `desk` (`lender`/`agency`), `path`, `scheme_id`, `district`, `status`, `received_at`, `decided_at`, `rejection_reason`, `rejection_note`, `loan_amount`, `loan_given_on`, `subsidy_amount`, `subsidy_approved_on`, `subsidy_released_on`, `repayment_consent_at` |

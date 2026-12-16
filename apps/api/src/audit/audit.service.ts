@@ -58,6 +58,9 @@ export type AuditAction =
   | 'agent.notified'
   | 'agent.alerted'
   | 'agent.refused'
+  | 'team.ran'
+  | 'team.failed'
+  | 'team.answered'
   // Phase 6: groups, helpers and federations
   | 'helper.link-requested'
   | 'helper.linked'
@@ -71,6 +74,11 @@ export type AuditAction =
   | 'federation.added'
   | 'federation.member-added'
   | 'federation.helper-added'
+  // A helper asked an owner for money: the owner's report (subject: the owner), an admin checking it, and pausing the helper (subject: the helper)
+  | 'helper.reported'
+  | 'helper.report-checked'
+  | 'helper.paused'
+  | 'helper.resumed'
   // Phase 7: reports (admin views, counts only) and the monthly fairness run
   | 'report.viewed'
   | 'report.exported'

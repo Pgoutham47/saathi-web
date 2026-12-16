@@ -4,13 +4,14 @@ import { and, desc, eq, isNotNull, isNull } from 'drizzle-orm';
 import { AuditService } from '../audit/audit.service.js';
 import { PhoneCodeService } from '../auth/phone-code.service.js';
 import type { Database } from '../db/database.js';
-import { applicationApprovals, groups, udyamRegistrations, users } from '../db/schema.js';
+import { applicationApprovals, groups, lendingFiles, udyamRegistrations, users } from '../db/schema.js';
 import { ApplicationAccess } from '../documents/applicant.js';
 import { DocumentsService } from '../documents/documents.service.js';
 import { IncomeService } from '../income/income.service.js';
 import { LendingService } from '../lending/lending.service.js';
 import { InterviewRepository, type Application } from '../interview/interview.repository.js';
 import { SchemesService } from '../schemes/schemes.service.js';
+import { TeamService } from '../team/team.service.js';
 import type { User } from '../users/user.js';
 import { buildFile, readAloud } from './file-builder.js';
 import { loadGroupFileInfo } from '../groups/group-file.js';
@@ -42,6 +43,7 @@ export class ApplicationFileService {
     private readonly incomes: IncomeService,
     private readonly lending: LendingService,
     private readonly codes: PhoneCodeService,
+    private readonly team: TeamService,
   ) {}
 
   async view(id: string, user: User) {
@@ -49,7 +51,12 @@ export class ApplicationFileService {
     const file = await this.build(application, user);
     const approvals = await this.approvals(application.id);
     const latest = approvals[0];
+    // The income detective is still writing (or due to): its story joins the file when done, which needs a new yes.
+    const storyWorking = !approvals.some((a) => a.sentAt) && !file.data.incomeStory && (await this.team.storyFor(application.id)).working;
     const sent = approvals.find((a) => a.sentAt);
+    // Sent, but no bank branch or office is set up for this scheme and district yet: the file waits for an admin to route it.
+    const waitingForOffice = sent ? (await this.db.select({ id: lendingFiles.id }).from(lendingFiles)
+      .where(and(eq(lendingFiles.applicationId, application.id), eq(lendingFiles.status, 'unrouted')))).length > 0 : false;
     return {
       applicationId: application.id,
       language: user.language,
@@ -60,6 +67,8 @@ export class ApplicationFileService {
       canApprove: file.missing.length === 0 && !sent,
       approval: latest ? { approvedAt: latest.approvedAt, current: latest.digest === file.digest } : null,
       sentAt: sent?.sentAt ?? null,
+      waitingForOffice,
+      storyWorking,
       readAloud: readAloud(file.sections, user.language),
     };
   }
@@ -93,6 +102,8 @@ export class ApplicationFileService {
     if (approvals.some((a) => a.sentAt)) throw new ConflictException('already-sent');
     const approval = approvals[0];
     if (!approval || approval.digest !== file.digest) throw new ConflictException('approval-required');
+    // An approval given before something was found missing (e.g. income proof) doesn't let an incomplete file go out.
+    if (file.missing.length) throw new ConflictException({ message: 'documents-missing', missing: file.missing });
     // A helper sends only with the applicant's own yes to this send: the code that went to the applicant's phone.
     if (sentByHelper(user)) {
       if (!code) throw new ForbiddenException('applicant-code-required');
@@ -199,13 +210,14 @@ export class ApplicationFileService {
   }
 
   private async build(application: Chosen, user: User) {
-    const [facts, loans, scheme, checklist, [udyam], income] = await Promise.all([
+    const [facts, loans, scheme, checklist, [udyam], income, story] = await Promise.all([
       this.interview.getFacts(user.id),
       this.interview.listLoans(user.id),
       this.scheme(application),
       this.documents.checklist(application.id, application.choice, user.id),
       this.db.select().from(udyamRegistrations).where(eq(udyamRegistrations.userId, user.id)),
       this.income(application.id, user.id),
+      this.team.storyFor(application.id).then((s) => s.story),
     ]);
     // Phase 6: a group's own account carries its group's members and records into the file.
     const group = await loadGroupFileInfo(this.db, user.id);
@@ -220,6 +232,7 @@ export class ApplicationFileService {
       udyam: udyam ? { status: udyam.status, number: udyam.number } : null,
       income,
       group,
+      story,
     });
   }
 

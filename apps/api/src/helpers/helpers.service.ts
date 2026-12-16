@@ -10,6 +10,7 @@ import { summariesFor } from '../federation/summary.js';
 import type { User } from '../users/user.js';
 import { UsersRepository } from '../users/users.repository.js';
 import { ActingSessions } from './acting-session.js';
+import { helperPaused } from './helper-reports.service.js';
 
 /** The code a helper's client reads out is only good for saying yes to this helper: it can't sign anyone in. */
 const linkKey = (helperId: string, phone: string) => `helper:${helperId}:${phone}`;
@@ -35,6 +36,11 @@ export class HelpersService {
     if (user.role !== 'helper') throw new ForbiddenException('Only helpers can do this.');
   }
 
+  /** A helper an admin paused after a report can't ask anyone new. */
+  private async requireNotPaused(helper: User) {
+    if (await helperPaused(this.db, helper.id)) throw new ForbiddenException('helper-paused');
+  }
+
   // --- The helper's side ---------------------------------------------------------------------------------------------
 
   /**
@@ -43,6 +49,7 @@ export class HelpersService {
    */
   async request(helper: User, phone: string) {
     this.requireHelper(helper);
+    await this.requireNotPaused(helper);
     const [existing] = await this.db.select({ id: users.id, role: users.role }).from(users).where(and(eq(users.phone, phone), isNull(users.deletedAt)));
     if (existing?.role === 'applicant') {
       const inserted = await this.db
@@ -59,6 +66,7 @@ export class HelpersService {
   /** The person read the code out: the helper may now help them. A new person gets an account and agrees to the notice. */
   async verify(helper: User, phone: string, code: string, name: string | undefined, language: Language) {
     this.requireHelper(helper);
+    await this.requireNotPaused(helper);
     if (!(await this.codes.verify(linkKey(helper.id, phone), code))) throw new UnauthorizedException('Wrong or expired code. Ask for a new one.');
     const { user: applicant, created } = await this.users.findOrCreateByPhone(phone, language);
     if (applicant.role !== 'applicant') throw new ConflictException('not-an-applicant');
@@ -121,14 +129,14 @@ export class HelpersService {
 
   // --- The applicant's side ------------------------------------------------------------------------------------------
 
-  /** My helpers, and helpers waiting for my yes. */
+  /** My helpers, and helpers waiting for my yes. A paused helper still shows, so I can see it and remove them. */
   async mine(applicant: User) {
     const rows = await this.db
       .select({ link: helperLinks, name: users.name, kind: helperProfiles.kind })
       .from(helperLinks)
       .innerJoin(users, eq(users.id, helperLinks.helperId))
       .leftJoin(helperProfiles, eq(helperProfiles.userId, helperLinks.helperId))
-      .where(and(eq(helperLinks.applicantId, applicant.id), inArray(helperLinks.status, ['pending', 'active'])))
+      .where(and(eq(helperLinks.applicantId, applicant.id), inArray(helperLinks.status, ['pending', 'active', 'paused'])))
       .orderBy(desc(helperLinks.requestedAt));
     return {
       helpers: rows.map((r) => ({ linkId: r.link.id, name: r.name, kind: r.kind, status: r.link.status, method: r.link.method, since: r.link.consentedAt ?? r.link.requestedAt })),
@@ -152,7 +160,7 @@ export class HelpersService {
     const [link] = await this.db
       .update(helperLinks)
       .set({ status: 'removed', removedAt: new Date(), removedBy: applicant.id })
-      .where(and(eq(helperLinks.id, linkId), eq(helperLinks.applicantId, applicant.id), inArray(helperLinks.status, ['pending', 'active'])))
+      .where(and(eq(helperLinks.id, linkId), eq(helperLinks.applicantId, applicant.id), inArray(helperLinks.status, ['pending', 'active', 'paused'])))
       .returning();
     if (!link) throw new NotFoundException('No such helper.');
     await this.audit.record('helper.removed', { actorId: applicant.id, details: { helperId: link.helperId, linkId } });

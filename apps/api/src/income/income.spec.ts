@@ -2,6 +2,7 @@ import { X509Certificate } from 'node:crypto';
 import { makeSelfSigned, makeTestSigner, type TestSigner } from '../../test/support/income-pdf.js';
 import {
   canaraCsv,
+  demoBankCsv,
   canaraPassbookPdf,
   hdfcCsv,
   karnatakaBankCsv,
@@ -91,6 +92,7 @@ describe('bank formats', () => {
     ['SBI (Excel download)', () => sbiXls(fx), 'sbi-csv'],
     ['SBI (PDF e-statement)', () => sbiPdf(fx, { signer }), 'sbi-pdf'],
     ['Canara Bank', () => canaraCsv(fx), 'canara-csv'],
+    ['Demo Bank (made up, for demos)', () => demoBankCsv(fx), 'demo-csv'],
     ['Canara Bank (e-passbook PDF)', () => canaraPassbookPdf(fx), 'canara-pdf'],
     ['Karnataka Bank', () => karnatakaBankCsv(fx), 'karnataka-bank-csv'],
     ['Union Bank of India', () => unionCsv(fx), 'union-csv'],

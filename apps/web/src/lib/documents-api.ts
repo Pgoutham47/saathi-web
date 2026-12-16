@@ -54,9 +54,13 @@ export interface FileView {
   digest: string;
   missing: string[];
   incomeAdded: boolean;
+  /** The income detective is still writing: its story joins the file when done. */
+  storyWorking: boolean;
   canApprove: boolean;
   approval: { approvedAt: string; current: boolean } | null;
   sentAt: string | null;
+  /** Sent, but not with a bank or office yet: none is set up for this district, so Saathi's team routes it. */
+  waitingForOffice: boolean;
 }
 
 export interface UdyamView {

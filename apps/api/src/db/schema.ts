@@ -5,6 +5,7 @@ import { bigint, boolean, bytea, check, index, integer, jsonb, pgTable, primaryK
 import type { Facts } from '../profile/facts.js';
 import type { ParsedStatement, SignatureInfo } from '../income/types.js';
 import type { SchemeData } from '../schemes/scheme.schema.js';
+import type { TeamQuestion, TeamReport } from '../team/types.js';
 
 const at = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
@@ -277,6 +278,8 @@ export const DOCUMENT_KINDS = [
   'other',
   // Phase 6: a group's resolution to borrow, signed by its members
   'group_resolution',
+  // A balance sheet, profit and loss account or tax return: banks ask for 2 years of them from ₹2 lakh
+  'business_accounts',
 ] as const;
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
@@ -364,7 +367,7 @@ export const organisations = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     kind: text('kind', { enum: ORGANISATION_KINDS }).notNull(),
-    /** A short stable name for set-up and routing, e.g. "canara-kolar". */
+    /** A short stable name for set-up and routing, e.g. "demo-kolar". */
     code: text('code').notNull(),
     name: text('name').notNull(),
     /** A district key from profile/facts.ts (e.g. "kolar"); null means it serves every district. */
@@ -774,6 +777,7 @@ export const groupRecords = pgTable('group_records', {
 });
 
 export const HELPER_KINDS = ['cyber_cafe', 'crp', 'bank_mitra', 'shg_leader', 'other'] as const;
+export const HELPER_LINK_STATUSES = ['pending', 'active', 'paused', 'removed'] as const;
 
 /** A helper (role helper): a cyber café, community resource person, bank mitra. Added by a federation or an admin. */
 export const helperProfiles = pgTable('helper_profiles', {
@@ -800,7 +804,8 @@ export const helperLinks = pgTable(
     applicantId: uuid('applicant_id')
       .notNull()
       .references(() => users.id),
-    status: text('status', { enum: ['pending', 'active', 'removed'] }).notNull().default('pending'),
+    /** paused: an admin stopped this helper after a report that they asked for money (see helper_reports). */
+    status: text('status', { enum: HELPER_LINK_STATUSES }).notNull().default('pending'),
     method: text('method', { enum: ['otp', 'own_device'] }),
     requestedAt: at('requested_at').notNull().defaultNow(),
     consentedAt: at('consented_at'),
@@ -811,6 +816,31 @@ export const helperLinks = pgTable(
     uniqueIndex('helper_links_one_live_idx').on(t.helperId, t.applicantId).where(sql`${t.status} <> 'removed'`),
     index('helper_links_applicant_idx').on(t.applicantId),
   ],
+);
+
+/**
+ * An owner says a helper asked them for money (Saathi is free for owners; helpers are paid by Saathi). helperId is null
+ * for "someone else". A report changes no link or application on its own: an admin checks it and may pause the helper.
+ * The reported helper never sees it.
+ */
+export const HELPER_REPORT_STATUSES = ['open', 'checked'] as const;
+export const helperReports = pgTable(
+  'helper_reports',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    reporterId: uuid('reporter_id')
+      .notNull()
+      .references(() => users.id),
+    helperId: uuid('helper_id').references(() => users.id),
+    /** Rupees, if the owner knows. */
+    amount: integer('amount'),
+    note: text('note'),
+    status: text('status', { enum: HELPER_REPORT_STATUSES }).notNull().default('open'),
+    createdAt: at('created_at').notNull().defaultNow(),
+    checkedAt: at('checked_at'),
+    checkedBy: uuid('checked_by').references(() => users.id),
+  },
+  (t) => [index('helper_reports_status_idx').on(t.status, t.createdAt), index('helper_reports_reporter_idx').on(t.reporterId)],
 );
 
 /** Who acted for the applicant on an application: a helper, or the group's leader. Phase 7 counts helper-made applications from this. */
@@ -831,4 +861,42 @@ export const assistedApplications = pgTable(
     lastAt: at('last_at').notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.applicationId, t.actorId] }), index('assisted_applications_actor_idx').on(t.actorId)],
+);
+
+// ---------------------------------------------------------------------------
+// The agent team (Dec 2026): four agents work on one application in order. Income detective → moneylender escape →
+// mock bank manager → never give up. They advise; none of them approves, sends or changes an answer or a rule's number.
+
+export const TEAM_AGENTS = ['income_detective', 'moneylender_escape', 'bank_manager', 'never_give_up'] as const;
+export type TeamAgent = (typeof TEAM_AGENTS)[number];
+/** waiting: inputs changed, a run is due · off: no AI (AGENT_MODE=scripted or no credentials) · failed: kept with the error code. */
+export const TEAM_STATUSES = ['waiting', 'running', 'done', 'failed', 'off'] as const;
+export type TeamStatus = (typeof TEAM_STATUSES)[number];
+
+/**
+ * What each agent last found for an application: one row per agent, replaced by each new run. The inputs' digest says
+ * whether the report is still about the current proof. Removed with the application (delete my data).
+ */
+export const teamReports = pgTable(
+  'team_reports',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    applicationId: uuid('application_id')
+      .notNull()
+      .references(() => applications.id, { onDelete: 'cascade' }),
+    agent: text('agent', { enum: TEAM_AGENTS }).notNull(),
+    status: text('status', { enum: TEAM_STATUSES }).notNull(),
+    /** Digest of what the agent works from (documents, answers to its questions). A different digest means run again. */
+    inputDigest: text('input_digest').notNull(),
+    report: jsonb('report').$type<TeamReport>(),
+    /** Questions the agent asked the helper or owner, with their answers. Answered ones are kept across runs. */
+    questions: jsonb('questions').$type<TeamQuestion[]>().notNull().default([]),
+    /** The model conversation of the last run, for checking what the agent did (photos replaced by their ids). */
+    conversation: jsonb('conversation').$type<unknown[]>().notNull().default([]),
+    error: text('error'),
+    startedAt: at('started_at'),
+    finishedAt: at('finished_at'),
+    updatedAt: at('updated_at').notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('team_reports_one_per_agent_idx').on(t.applicationId, t.agent)],
 );

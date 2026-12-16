@@ -19,6 +19,10 @@ import { DocumentsModule } from './documents/documents.module.js';
 import { ApplicationFileModule } from './application-file/application-file.module.js';
 import { LendingModule } from './lending/lending.module.js';
 import { AgentTasksModule } from './agent-tasks/agent-tasks.module.js';
+import { TeamModule } from './team/team.module.js';
+import { BankManagerModule } from './team/bank-manager/bank-manager.module.js';
+import { MoneylenderEscapeModule } from './team/moneylender-escape/escape.module.js';
+import { NeverGiveUpModule } from './team/never-give-up/never-give-up.module.js';
 import { ReadinessModule } from './readiness/readiness.module.js';
 import { ReportsModule } from './reports/reports.module.js';
 import { MeModule } from './me/me.module.js';
@@ -72,6 +76,10 @@ export const webOrigins = () => (process.env.WEB_ORIGIN ?? 'http://localhost:310
     ApplicationFileModule,
     LendingModule,
     AgentTasksModule,
+    TeamModule,
+    BankManagerModule,
+    MoneylenderEscapeModule,
+    NeverGiveUpModule,
     // Phase 6: groups, helpers and federations
     HelpersModule,
     GroupsModule,

@@ -153,6 +153,14 @@ export interface DeskFile {
   decidedAt: string | null;
   approvedAt: string;
   sections: FileSection[];
+  /** The income detective's story, as the applicant approved it. */
+  incomeStory: {
+    summary: { en: string };
+    points: { claim: { en: string }; strength: "strong" | "medium" | "weak"; proof: string[] }[];
+    concerns: { text: { en: string }; proof: string[] }[];
+    answers: { question: { en: string }; answer: string }[];
+    writtenAt: string;
+  } | null;
   income: {
     status: "photos_only" | "ready";
     trust: "high" | "medium" | "low" | "not_usable" | null;
@@ -194,6 +202,7 @@ export const DOCUMENT_KINDS = [
   "business_proof",
   "udyam_certificate",
   "group_resolution",
+  "business_accounts",
   "other",
 ] as const;
 
@@ -213,6 +222,7 @@ export const DOCUMENT_LABELS: Record<(typeof DOCUMENT_KINDS)[number], string> = 
   business_proof: "Shop licence, vending certificate or trade licence",
   udyam_certificate: "Udyam certificate",
   group_resolution: "Group resolution (SHG)",
+  business_accounts: "Balance sheet, profit and loss account or tax return",
   other: "Other document",
 };
 

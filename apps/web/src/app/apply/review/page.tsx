@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { AppShell, Fold, LinkButton, ShellMessage } from "@/components/app-shell";
+import { BankManager } from "@/components/bank-manager";
 import { Checkbox } from "@/components/controls";
 import { Button, ErrorText } from "@/components/ui";
 import { useLanguage } from "@/i18n/language";
@@ -84,6 +85,14 @@ export default function ReviewPage() {
     void load();
   }, [load]);
 
+  // While the income detective is writing, look again now and then: its story joins the file when it is done.
+  const storyWorking = !!file?.storyWorking;
+  useEffect(() => {
+    if (!storyWorking) return;
+    const timer = setInterval(() => void load(), 5000);
+    return () => clearInterval(timer);
+  }, [storyWorking, load]);
+
   async function approve() {
     if (!file) return;
     setBusy(true);
@@ -141,10 +150,18 @@ export default function ReviewPage() {
       {voice.noVoice && <p className="rounded-xl border border-note-line bg-note px-4 py-3">{t("reviewNoVoice")}</p>}
 
       <ErrorText>{error && t(error)}</ErrorText>
-      {file.sentAt && <p className="rounded-xl border border-brand/15 bg-brand-tint px-4 py-3 font-semibold">{t("reviewSent", { date: date(file.sentAt) })}</p>}
+      {file.sentAt && !file.waitingForOffice && <p className="rounded-xl border border-brand/15 bg-brand-tint px-4 py-3 font-semibold">{t("reviewSent", { date: date(file.sentAt) })}</p>}
+      {file.sentAt && file.waitingForOffice && <p className="rounded-xl border border-note-line bg-note px-4 py-3">{t("reviewSentNoOffice", { date: date(file.sentAt) })}</p>}
       {approvedNow && !file.sentAt && <p className="rounded-xl border border-brand/15 bg-brand-tint px-4 py-3 font-semibold">{t("reviewApproved", { date: date(file.approval!.approvedAt) })}</p>}
       {!file.sentAt && file.approval && !file.approval.current && <p className="rounded-xl border border-note-line bg-note px-4 py-3">{t("reviewChangedSince")}</p>}
+      {!file.sentAt && file.storyWorking && <p className="rounded-xl border border-note-line bg-note px-4 py-3" role="status">{t("teamReviewWorking")}</p>}
       {!file.sentAt && file.missing.length > 0 && <p className="rounded-xl bg-danger-soft px-4 py-3 text-danger-dark">{t("reviewMissing")}</p>}
+      {!file.sentAt && file.missing.includes("bank_records") && (
+        <>
+          <p className="text-ink-soft">{t("reviewMissingIncome")}</p>
+          <LinkButton href="/apply/income" variant="secondary">{t("todoOpenIncome")}</LinkButton>
+        </>
+      )}
 
       <p className="text-sm text-ink-soft">{t("reviewTapSection")}</p>
       <div className="flex flex-col gap-2">
@@ -171,6 +188,7 @@ export default function ReviewPage() {
           </Fold>
         ))}
       </div>
+      {!file.sentAt && id && <BankManager applicationId={id} digest={file.digest} />}
       {!file.sentAt && <p className="text-sm text-ink-soft">{t("reviewNothingSent")}</p>}
     </AppShell>
   );

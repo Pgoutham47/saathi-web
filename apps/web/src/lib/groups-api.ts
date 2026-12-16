@@ -104,7 +104,7 @@ export interface MyHelper {
   linkId: string;
   name: string | null;
   kind: HelperKind | null;
-  status: "pending" | "active";
+  status: "pending" | "active" | "paused";
   method: "otp" | "own_device" | null;
   since: string;
 }

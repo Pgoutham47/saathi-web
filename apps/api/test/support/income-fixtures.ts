@@ -286,6 +286,33 @@ export function canaraCsv(fx: Fixture): Buffer {
   return Buffer.from(csv(rows));
 }
 
+/**
+ * A statement from the made-up Demo Bank, for demos: no real bank's name, IFSC, bank code or UPI handle anywhere in it.
+ * The same layout and money as canaraCsv, so it reads to the same income.
+ */
+export function demoBankCsv(fx: Fixture, holder = TAILOR.holder): Buffer {
+  const neutral = (e: Event) => {
+    let text = narration(e, 'canara');
+    if (e.bank) text = text.split(`/${e.bank}/`).join('/').split(`-${e.bank}-`).join('-');
+    if (e.vpa) text = text.split(e.vpa).join(`${e.vpa.split('@')[0]}@demoupi`);
+    return text.replace(/UJJIVAN SFB/g, 'DEMO FINANCE').replace(/AMAZON SELLER SVCS/g, 'ONLINE STORE').replace(/amazon@/g, 'store@');
+  };
+  const rows = [
+    ['Demo Bank'],
+    ['Account Holders Name', holder],
+    ['Account Number', TAILOR.account],
+    ['IFSC', 'DEMO0001234'],
+    ['Statement From :', `${dates.dash(fx.from)} to ${dates.dash(fx.to)}`],
+    ['Opening Balance', money(fx.opening)],
+    [],
+    ['Txn Date', 'Value Date', 'Cheque No.', 'Description', 'Branch Code', 'Debit', 'Credit', 'Balance'],
+    ...fx.events.map((e) => [`${dates.dash(e.date)} 10:15:00`, dates.dash(e.date), '', neutral(e), '1234', isIn(e) ? '' : money(e.amount), isIn(e) ? money(e.amount) : '', money(e.balance)]),
+    [],
+    ['Closing Balance', money(fx.events.at(-1)!.balance)],
+  ];
+  return Buffer.from(csv(rows));
+}
+
 export function karnatakaBankCsv(fx: Fixture): Buffer {
   const rows = [
     ['THE KARNATAKA BANK LTD'],

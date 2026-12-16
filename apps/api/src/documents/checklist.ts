@@ -103,15 +103,46 @@ const businessAddress: Requirement = {
   required: true,
 };
 
+const projections: Requirement = {
+  id: 'projections',
+  label: t('Projected income and expenses', 'ಅಂದಾಜು ಆದಾಯ ಮತ್ತು ಖರ್ಚು', 'अनुमानित आमदनी और ख़र्च'),
+  hint: t(
+    'What the business will earn and spend while you repay the loan. Ask the bank for how many years: banks’ forms differ. The bank can help you write it.',
+    'ಸಾಲ ತೀರಿಸುವ ಅವಧಿಯಲ್ಲಿ ವ್ಯಾಪಾರ ಎಷ್ಟು ಗಳಿಸುತ್ತದೆ, ಎಷ್ಟು ಖರ್ಚು ಮಾಡುತ್ತದೆ. ಎಷ್ಟು ವರ್ಷಗಳಿಗೆ ಬೇಕು ಎಂದು ಬ್ಯಾಂಕ್‌ನಲ್ಲಿ ಕೇಳಿ: ಬ್ಯಾಂಕ್‌ಗಳ ಫಾರ್ಮ್‌ಗಳು ಬೇರೆ ಬೇರೆ. ಬರೆಯಲು ಬ್ಯಾಂಕ್ ಸಹಾಯ ಮಾಡಬಹುದು.',
+    'कर्ज़ चुकाने के दौरान कारोबार कितना कमाएगा और कितना ख़र्च करेगा। कितने साल का चाहिए, बैंक से पूछें: बैंकों के फ़ॉर्म अलग-अलग हैं। लिखने में बैंक मदद कर सकता है।',
+  ),
+  kinds: ['project_report'],
+  required: true,
+};
+const accounts: Requirement = {
+  id: 'accounts',
+  label: t('Accounts and tax returns for the last 2 years', 'ಕಳೆದ 2 ವರ್ಷಗಳ ಲೆಕ್ಕಪತ್ರ ಮತ್ತು ತೆರಿಗೆ ರಿಟರ್ನ್', 'पिछले 2 साल का हिसाब-किताब और टैक्स रिटर्न'),
+  hint: t(
+    'Banks usually ask for these from ₹2 lakh. If you don’t have them, ask the bank what it will take instead before you go.',
+    'ಬ್ಯಾಂಕ್‌ಗಳು ಸಾಮಾನ್ಯವಾಗಿ ₹2 ಲಕ್ಷದಿಂದ ಇವನ್ನು ಕೇಳುತ್ತವೆ. ನಿಮ್ಮ ಬಳಿ ಇಲ್ಲದಿದ್ದರೆ, ಹೋಗುವ ಮೊದಲು ಬದಲಿಗೆ ಏನು ಒಪ್ಪುತ್ತಾರೆ ಎಂದು ಬ್ಯಾಂಕ್‌ನಲ್ಲಿ ಕೇಳಿ.',
+    'बैंक आमतौर पर ₹2 लाख से ये माँगते हैं। आपके पास न हों, तो जाने से पहले बैंक से पूछें कि इनकी जगह क्या चलेगा।',
+  ),
+  kinds: ['business_accounts'],
+  required: false,
+};
+
 const buysSomething = (f: Facts) => ['machines', 'vehicle', 'stock', 'start'].includes(String(f.loan_purpose));
 const reservedCategory = (f: Facts) => ['sc', 'st', 'obc'].includes(String(f.social_category));
 const amount = (f: Facts) => (typeof f.loan_amount === 'number' ? f.loan_amount : 0);
 const optional = (r: Requirement): Requirement => ({ ...r, required: false });
 
+/**
+ * From ₹2 lakh, banks' MUDRA and business loan forms (e.g. Canara NF 1010's checklist) also ask for projections and, for a running
+ * business, 2 years of accounts with tax returns. The projections are required. The accounts are shown but don't block: many owners
+ * Saathi serves have no returns, and what a bank takes instead is the bank's call, so the hint says to ask.
+ */
+export const LARGER_LOAN = 200_000;
+const largerLoan = (f: Facts): (Requirement | false)[] => (amount(f) >= LARGER_LOAN ? [projections, f.business_stage === 'running' && accounts] : []);
+
 /** The documents each scheme asks for, from its official list (the catalog's `documents`), as checkable lines. */
 const BY_SCHEME: Record<string, (f: Facts) => (Requirement | false)[]> = {
-  // MUDRA FAQ / JanSamarth: identity, address, photos, quotation; above ₹50,000 also bank statements.
-  mudra: (f) => [identity, address, photo, buysSomething(f) && quotation, amount(f) > 50_000 && bankRecords(true)],
+  // MUDRA FAQ / JanSamarth: identity, address, photos, quotation; above ₹50,000 also bank statements; from ₹2 lakh, see largerLoan.
+  mudra: (f) => [identity, address, photo, buysSomething(f) && quotation, amount(f) > 50_000 && bankRecords(true), ...largerLoan(f)],
   pmegp: (f) => [
     aadhaar,
     photo,
@@ -168,6 +199,7 @@ const BANK_LOAN = (f: Facts): (Requirement | false)[] => [
   optional(businessAddress),
   buysSomething(f) && quotation,
   bankRecords(true),
+  ...largerLoan(f),
 ];
 
 /** The checklist for the applicant's chosen path. A scheme added later without its own list gets the common documents and its official list as a note. */

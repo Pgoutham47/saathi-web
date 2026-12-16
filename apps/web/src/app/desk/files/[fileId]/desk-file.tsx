@@ -596,7 +596,70 @@ function IncomeBody({ file }: { file: DeskFile }) {
         </ul>
       )}
       {!income.reasons.some((r) => r.id === "not_profit") && <p className="rounded-xl border border-note-line bg-note px-3 py-2 text-sm">{t("deskIncomeWarning")}</p>}
+      {file.incomeStory && <IncomeStory story={file.incomeStory} />}
     </div>
+  );
+}
+
+const STRENGTH_STYLE = { strong: "bg-brand text-white", medium: "bg-brand-soft text-brand", weak: "bg-ink/[0.06] text-ink-soft" } as const;
+
+/** The income detective's story, as the applicant approved it: in English, each point with its proof. */
+function IncomeStory({ story }: { story: NonNullable<DeskFile["incomeStory"]> }) {
+  const { t } = useLanguage();
+  const proof = (lines: string[]) =>
+    lines.length > 0 && (
+      <ul className="mt-1 flex flex-col gap-0.5 text-sm text-ink-soft tabular">
+        {lines.map((line, i) => (
+          <li key={i}>↳ {line}</li>
+        ))}
+      </ul>
+    );
+  return (
+    <section className="flex flex-col gap-3 border-t border-line pt-4" lang="en">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-lg font-semibold">{t("deskStoryTitle")}</h3>
+        <span className="rounded-full bg-ink/[0.06] px-2.5 py-0.5 text-[13px] font-semibold text-ink-soft">AI</span>
+      </div>
+      <p className="font-medium">{story.summary.en}</p>
+      <ul className="flex flex-col gap-3">
+        {story.points.map((p, i) => (
+          <li key={i}>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <span className="min-w-0 flex-1">{p.claim.en}</span>
+              <span className={`rounded-full px-2.5 py-0.5 text-[13px] font-semibold whitespace-nowrap ${STRENGTH_STYLE[p.strength]}`}>{t(`teamStrength.${p.strength}` as MessageKey)}</span>
+            </div>
+            {proof(p.proof)}
+          </li>
+        ))}
+      </ul>
+      {story.concerns.length > 0 && (
+        <div className="rounded-xl border border-note-line bg-note p-3">
+          <h4 className="font-semibold text-warn">{t("deskStoryConcerns")}</h4>
+          <ul className="mt-1 flex flex-col gap-2">
+            {story.concerns.map((c, i) => (
+              <li key={i}>
+                {c.text.en}
+                {proof(c.proof)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {story.answers.length > 0 && (
+        <div>
+          <h4 className="font-semibold">{t("deskStoryAnswers")}</h4>
+          <dl className="mt-1 flex flex-col gap-2">
+            {story.answers.map((a, i) => (
+              <div key={i}>
+                <dt className="text-sm text-ink-soft">{a.question.en}</dt>
+                <dd>{a.answer}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+      <p className="text-sm text-ink-soft">{t("deskStoryBy")}</p>
+    </section>
   );
 }
 

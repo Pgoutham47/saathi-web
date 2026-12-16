@@ -14,6 +14,7 @@ import { CURRENT_NOTICE_VERSION } from '../src/consent/notice.js';
 import { DOCUMENT_READER, type DocumentReader, type ReadResult } from '../src/documents/reader/reader.js';
 import { client, randomPhone, sessionCookie, signInWithPhone, WEB } from './support/app.js';
 import { coveredAadhaar, readTestLabel, testAadhaar, testPng } from './support/documents.js';
+import { canaraCsv, tailorFixture } from './support/income-fixtures.js';
 import { ensureCatalogLive, signInAdmin } from './support/staff.js';
 
 /** Stands in for Claude: "reads" what the test wrote into the PNG. No network, no cost. */
@@ -262,11 +263,11 @@ describe('Groups, helpers and the federation view', () => {
     expect(JSON.stringify(file)).not.toContain(leader.id);
 
     // A bank branch in Kolar takes SHG loans.
-    await api().post('/desk/admin/organisations', { kind: 'lender', code: `kgb-kolar-${suffix}`, name: 'Karnataka Gramin Bank, Kolar', district: 'kolar' }, admin.cookie).expect(201);
-    await api().post('/desk/admin/routes', { routeKey: 'shg-bank-linkage', district: 'kolar', organisationCode: `kgb-kolar-${suffix}` }, admin.cookie).expect(200);
+    await api().post('/desk/admin/organisations', { kind: 'lender', code: `demo-rural-kolar-${suffix}`, name: 'Demo Rural Bank, Kolar', district: 'kolar' }, admin.cookie).expect(201);
+    await api().post('/desk/admin/routes', { routeKey: 'shg-bank-linkage', district: 'kolar', organisationCode: `demo-rural-kolar-${suffix}` }, admin.cookie).expect(200);
     await api().post(`/applications/${groupApplication}/file/approve`, { digest: file.digest }, leader.cookie).expect(200);
     const sent = (await api().post(`/applications/${groupApplication}/file/send`, {}, leader.cookie).expect(200)).body;
-    expect(sent.sentTo).toMatchObject({ name: 'Karnataka Gramin Bank, Kolar', desk: 'lender' });
+    expect(sent.sentTo).toMatchObject({ name: 'Demo Rural Bank, Kolar', desk: 'lender' });
 
     // The history log names the leader as the actor and the group as the subject.
     const audit = await pool.query("select action, actor_id, details from audit_events where subject_id = $1 and action in ('application.started', 'file.approved', 'file.sent') order by id", [groupAccount]);
@@ -312,10 +313,13 @@ describe('Groups, helpers and the federation view', () => {
     expect(results.schemes.find((s: { schemeId: string }) => s.schemeId === 'pm-svanidhi').status).not.toBe('not_eligible');
     await api().post(`/applications/${vendorApplication}/choice`, { path: 'scheme', schemeId: 'pm-svanidhi' }, helperActing).expect(200);
     await upload(`/applications/${vendorApplication}/documents`, helperActing, { kind: 'aadhaar', masked: 'true' }, testPng(800, 600, { kind: 'aadhaar', name: 'Ravi Kumar', aadhaar: coveredAadhaar(testAadhaar('45678901234')) }, seed++)).expect(201);
+    // PM SVANidhi needs his bank records too: the file can't be approved until the income proof is in.
+    expect((await api().get(`/applications/${vendorApplication}/file`, helperActing).expect(200)).body.missing).toEqual(['bank_records']);
+    await upload(`/applications/${vendorApplication}/income/documents`, helperActing, { kind: 'statement' }, canaraCsv(tailorFixture()), 'canara.csv').expect(201);
     const file = (await api().get(`/applications/${vendorApplication}/file`, helperActing).expect(200)).body;
     expect(file.missing).toEqual([]);
-    await api().post('/desk/admin/organisations', { kind: 'lender', code: `canara-mandya-${suffix}`, name: 'Canara Bank, Mandya', district: 'mandya' }, admin.cookie).expect(201);
-    await api().post('/desk/admin/routes', { routeKey: 'pm-svanidhi', district: 'mandya', organisationCode: `canara-mandya-${suffix}` }, admin.cookie).expect(200);
+    await api().post('/desk/admin/organisations', { kind: 'lender', code: `demo-mandya-${suffix}`, name: 'Demo Bank, Mandya', district: 'mandya' }, admin.cookie).expect(201);
+    await api().post('/desk/admin/routes', { routeKey: 'pm-svanidhi', district: 'mandya', organisationCode: `demo-mandya-${suffix}` }, admin.cookie).expect(200);
     await api().post(`/applications/${vendorApplication}/file/approve`, { digest: file.digest }, helperActing).expect(200);
     // A helper can't send on the approval alone: the applicant says yes to this send with a code sent to his phone.
     expect((await api().post(`/applications/${vendorApplication}/file/send`, {}, helperActing).expect(403)).body.message).toBe('applicant-code-required');
@@ -325,7 +329,7 @@ describe('Groups, helpers and the federation view', () => {
     await api().post(`/applications/${vendorApplication}/file/send`, { code: wrong }, helperActing).expect(401);
     // The code is only for sending this file: it can't sign him in.
     await api().post('/auth/phone/verify', { phone: vendorPhone, code: sendCode.devCode }).expect(401);
-    expect((await api().post(`/applications/${vendorApplication}/file/send`, { code: sendCode.devCode }, helperActing).expect(200)).body.sentTo).toMatchObject({ name: 'Canara Bank, Mandya' });
+    expect((await api().post(`/applications/${vendorApplication}/file/send`, { code: sendCode.devCode }, helperActing).expect(200)).body.sentTo).toMatchObject({ name: 'Demo Bank, Mandya' });
 
     // Marked as helper-made, and the log shows the helper acted for him.
     expect((await pool.query('select actor_id, actor_kind from assisted_applications where application_id = $1', [vendorApplication])).rows).toEqual([{ actor_id: helper.id, actor_kind: 'helper' }]);

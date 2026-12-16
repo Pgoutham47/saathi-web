@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, asc, desc, eq, inArray, isNull, max } from 'drizzle-orm';
+import type { FileIncomeStory } from '../application-file/income-story.js';
 import { AuditService } from '../audit/audit.service.js';
 import type { Database } from '../db/database.js';
 import {
@@ -166,7 +167,7 @@ export class LendingService {
       this.db.select().from(repaymentRecords).where(eq(repaymentRecords.fileId, file.id)).orderBy(asc(repaymentRecords.months)),
       this.schemeNames(),
     ]);
-    const snapshot = approval.snapshot as { sections?: unknown[]; data?: { udyam?: { status?: string } | null } };
+    const snapshot = approval.snapshot as { sections?: unknown[]; data?: { udyam?: { status?: string } | null; incomeStory?: FileIncomeStory } };
     return {
       id: file.id,
       organisation: orgView(org),
@@ -184,6 +185,8 @@ export class LendingService {
       approvedAt: approval.approvedAt,
       sections: snapshot.sections ?? [],
       income: await this.income(file),
+      // The income detective's story exactly as the applicant approved it (null for files sent without one).
+      incomeStory: snapshot.data?.incomeStory ?? null,
       guarantee: file.desk === 'lender' ? guaranteeFor({ path: file.path, schemeId: file.schemeId ?? undefined }, snapshot.data?.udyam?.status === 'registered') : null,
       documents: docs.map((d) => ({ id: d.id, kind: d.kind, label: KIND_LABELS[d.kind].en, aadhaar: d.aadhaarLast4 ? maskedAadhaar(d.aadhaarLast4) : null, nameCheck: d.nameCheck, mimeType: d.mimeType, addedAt: d.createdAt })),
       requests: requests.map((r) => ({

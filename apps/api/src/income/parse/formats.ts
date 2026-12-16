@@ -31,7 +31,7 @@ export interface Format {
 const DATE = String.raw`(\d{1,2}[\s\-/.]+(?:[A-Za-z]{3,9}|\d{1,2})[\s\-/.,]+\d{2,4}|\d{4}-\d{2}-\d{2})`;
 const AMOUNT = String.raw`(-?[\d,]+\.\d{2}(?:\s*\(?(?:Cr|Dr)\)?)?)`;
 
-export const FORMATS: Format[] = [
+const BANKS: Format[] = [
   {
     id: 'sbi',
     institution: 'State Bank of India',
@@ -201,6 +201,36 @@ export const FORMATS: Format[] = [
     meta: { holder: /Merchant Name\s*:\s*,?\s*(.+?)(?=\s{2,}|,,|\s+[A-Z][A-Za-z. /]{1,25}\s*:|$)/im, account: /Bank Account\s*:\s*,?\s*([\dX*]+)/i },
   },
 ];
+
+/**
+ * A made-up bank, for demos and tests: its statements hold no real bank's name. Laid out like a common bank CSV.
+ * Never read in production, where a "Demo Bank" statement is not real income proof.
+ */
+export const DEMO_BANK: Format = {
+  id: 'demo',
+  institution: 'Demo Bank',
+  source: 'bank',
+  marks: /\bdemo bank\b|\bDEMO0\d{6}/i,
+  columns: {
+    date: ['txndate', 'date'],
+    narration: ['description', 'narration', 'particulars'],
+    ref: ['chequeno', 'chqno'],
+    debit: ['debit', 'withdrawals'],
+    credit: ['credit', 'deposits'],
+    balance: ['balance'],
+  },
+  required: ['date', 'narration', 'debit', 'credit', 'balance'],
+  meta: {
+    holder: /Account Holders? Name\s*:?\s*(.+?)(?=\s{2,}|,,|\s+[A-Z][A-Za-z. /]{1,25}\s*:|$)/im,
+    account: /Account Number\s*:?\s*,?\s*([\dX*]+)/i,
+    period: new RegExp(String.raw`Statement From\s*:?\s*,?\s*${DATE}\s+to\s+${DATE}`, 'i'),
+    opening: new RegExp(String.raw`Opening Balance\s*:?\s*,?\s*${AMOUNT}`, 'i'),
+    closing: new RegExp(String.raw`Closing Balance\s*:?\s*,?\s*${AMOUNT}`, 'i'),
+  },
+};
+
+/** The formats read here: the real banks and apps, plus the demo bank outside production. */
+export const FORMATS: Format[] = process.env.NODE_ENV === 'production' ? BANKS : [...BANKS, DEMO_BANK];
 
 /** Banks we recognise but can't read yet: the applicant is told which one, so we know what to add next. */
 export const NOT_YET: { institution: string; marks: RegExp }[] = [

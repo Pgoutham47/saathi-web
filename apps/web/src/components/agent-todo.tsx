@@ -15,7 +15,7 @@ const LINKS: Partial<Record<TodoKind, { href: string; label: MessageKey }>> = {
   next_option: { href: "/apply/next-option", label: "todoOpenNext" },
 };
 
-const DOCS = new Set(["identity", "address", "photo", "aadhaar", "quotation", "project_report", "caste", "business_address", "age"]);
+const DOCS = new Set(["identity", "address", "photo", "aadhaar", "quotation", "project_report", "projections", "caste", "business_address", "age"]);
 
 /** What the application is waiting for, from the agent's to-do list. Shown on the home screen. */
 export function AgentTodo({ applicationId }: { applicationId: string }) {

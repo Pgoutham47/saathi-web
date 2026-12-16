@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppShell, RowLink, ShellMessage, useDesktop } from "@/components/app-shell";
 import { DesktopSettings, SETTING_ICONS, type SettingRow } from "@/components/settings";
+import { ReportMoneyLink } from "@/components/helper-report";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Button, Card, ErrorText } from "@/components/ui";
 import { useLanguage } from "@/i18n/language";
@@ -81,6 +82,7 @@ export default function MePage() {
           <RowLink href="/helper/mine" title={t("gHomeHelpers")} />
           <RowLink href="/me/history" title={t("meHistory")} />
           <RowLink href="/me/data" title={t("meData")} />
+          <ReportMoneyLink />
         </div>
       )}
 
@@ -98,4 +100,5 @@ const SETTINGS: SettingRow[] = [
   { href: "/helper/mine", title: "gHomeHelpers", icon: SETTING_ICONS.helpers },
   { href: "/me/history", title: "meHistory", icon: SETTING_ICONS.history },
   { href: "/me/data", title: "meData", icon: SETTING_ICONS.privacy },
+  { href: "/helper/report", title: "hrAsk", detail: "hrAskDetail", icon: SETTING_ICONS.helpers },
 ];

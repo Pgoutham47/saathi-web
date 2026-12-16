@@ -273,13 +273,13 @@ describe('The agent works on its own', () => {
     const api = client(app);
     const admin = await signInAdmin(app, pool);
     const suffix = randomUUID().slice(0, 8);
-    await api.post('/desk/admin/organisations', { kind: 'lender', code: `canara-kolar-p5-${suffix}`, name: 'Canara Bank, Kolar branch', district: 'kolar' }, admin.cookie).expect(201);
-    await api.post('/desk/admin/organisations', { kind: 'lender', code: `sbi-mysuru-p5-${suffix}`, name: 'SBI, Mysuru branch', district: 'mysuru' }, admin.cookie).expect(201);
-    await api.post('/desk/admin/routes', { routeKey: 'mudra', district: 'kolar', organisationCode: `canara-kolar-p5-${suffix}` }, admin.cookie).expect(200);
+    await api.post('/desk/admin/organisations', { kind: 'lender', code: `demo-kolar-p5-${suffix}`, name: 'Demo Bank, Kolar branch', district: 'kolar' }, admin.cookie).expect(201);
+    await api.post('/desk/admin/organisations', { kind: 'lender', code: `demo-mysuru-p5-${suffix}`, name: 'Demo Bank, Mysuru branch', district: 'mysuru' }, admin.cookie).expect(201);
+    await api.post('/desk/admin/routes', { routeKey: 'mudra', district: 'kolar', organisationCode: `demo-kolar-p5-${suffix}` }, admin.cookie).expect(200);
     const officer = await staff('lender');
     const other = await staff('lender');
-    await api.post('/desk/admin/members', { email: officer.email, organisationCode: `canara-kolar-p5-${suffix}` }, admin.cookie).expect(200);
-    await api.post('/desk/admin/members', { email: other.email, organisationCode: `sbi-mysuru-p5-${suffix}` }, admin.cookie).expect(200);
+    await api.post('/desk/admin/members', { email: officer.email, organisationCode: `demo-kolar-p5-${suffix}` }, admin.cookie).expect(200);
+    await api.post('/desk/admin/members', { email: other.email, organisationCode: `demo-mysuru-p5-${suffix}` }, admin.cookie).expect(200);
 
     // The tailor completes, approves and sends her MUDRA file herself.
     const tailor = await tailorWithMudra('kn');
@@ -295,7 +295,7 @@ describe('The agent works on its own', () => {
       .expect(201);
     const file = (await api.get(`/applications/${tailor.id}/file`, tailor.cookie).expect(200)).body;
     await api.post(`/applications/${tailor.id}/file/approve`, { digest: file.digest }, tailor.cookie).expect(200);
-    expect((await api.post(`/applications/${tailor.id}/file/send`, {}, tailor.cookie).expect(200)).body.sentTo).toEqual({ name: 'Canara Bank, Kolar branch', desk: 'lender' });
+    expect((await api.post(`/applications/${tailor.id}/file/send`, {}, tailor.cookie).expect(200)).body.sentTo).toEqual({ name: 'Demo Bank, Kolar branch', desk: 'lender' });
     const fileId = (await pool.query('select id from lending_files where application_id = $1', [tailor.id])).rows[0].id as string;
     const textsBefore = textsTo(tailor.phone).length;
 
@@ -346,7 +346,7 @@ describe('The agent works on its own', () => {
 
     // In Saathi: why, simply, and another scheme that fits, from the rules engine re-run on her answers, without MUDRA.
     const next = (await api.get(`/applications/${tailor.id}/next-option`, tailor.cookie).expect(200)).body;
-    expect(next.rejected).toMatchObject({ path: 'scheme', schemeId: 'mudra', reason: 'income_too_low', note: 'Income too low for this amount.', by: 'Canara Bank, Kolar branch' });
+    expect(next.rejected).toMatchObject({ path: 'scheme', schemeId: 'mudra', reason: 'income_too_low', note: 'Income too low for this amount.', by: 'Demo Bank, Kolar branch' });
     expect(next.rejected.schemeName.kn).toBeTruthy();
     expect(next.suggestion).toBeNull();
     await api.post(`/applications/${tailor.id}/next-option/start`, {}, tailor.cookie).expect(409);

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { HelperReportsAdmin } from "@/components/helper-report";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { StaffShell, staffNav } from "@/components/staff-shell";
 import { AuthScreen, Button, ErrorText, FooterLink, Loading } from "@/components/ui";
@@ -86,6 +87,7 @@ export default function StaffPage() {
               </li>
             ))}
         </ul>
+        <HelperReportsAdmin />
       </StaffShell>
     );
   }
