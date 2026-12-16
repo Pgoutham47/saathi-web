@@ -30,9 +30,14 @@ browser ──https──▶ Caddy ─┬─ /api/* ─▶ API (NestJS, :4000) �
 - **Document files are on a disk** (`/data/documents`). Each file is already encrypted with `DOCUMENT_KEY`
   (AES-256-GCM), and statement and passbook files stored in the database are encrypted the same way. Use an
   encrypted disk anyway.
-- **All data stays in India** (Mumbai `ap-south-1`, or `asia-south1` on Google). Two things can send data out, and
-  both are **off** by default: `AGENT_MODE=claude` and `DOCUMENT_READER=claude` (Anthropic, USA). Voice typing
-  happens in the person's browser (Chrome sends audio to Google). See `docs/DATA_PROTECTION.md`.
+- **All data stays in India** (Mumbai `ap-south-1`, or `asia-south1` on Google). Three settings can send data to
+  Anthropic (USA): `AGENT_MODE=claude` (the chat), `DOCUMENT_READER=claude` (document photos) and `TEAM_MODE=claude`
+  (the four agents: statements, record photos, loans, the file, the bank's decision). Keep all three off for the pilot:
+  `AGENT_MODE=scripted`, `DOCUMENT_READER=none`, `TEAM_MODE=off`, `TEAM_PHOTOS=none`. Turn one on only after Anthropic
+  has signed zero data retention and a data processing agreement, and then set `ANTHROPIC_ZDR=yes`.
+- **Even with Claude on, each person decides.** Claude is used for a person only after their own separate yes to AI
+  (off by default, on the notice and in Me). Helpers can't give or change it. Voice typing happens in the person's
+  browser (Chrome sends audio to Google). See `docs/DATA_PROTECTION.md`.
 
 ## 2. Settings
 
@@ -47,8 +52,10 @@ All settings are in `deploy/env/api.env.example`. The API **refuses to start** i
 | `DATABASE_URL` | set (add `?sslmode=require` for a managed database) |
 | `WEB_ORIGIN` | the public `https://` address |
 | `GRIEVANCE_EMAIL` | set (the privacy notice shows it) |
-| `AGENT_MODE`, `DOCUMENT_READER` | set on purpose (`scripted` / `none` keep data in India) |
-| `ANTHROPIC_API_KEY` | set, if either of the two above is `claude` |
+| `AGENT_MODE`, `DOCUMENT_READER`, `TEAM_MODE` | set on purpose (`scripted` / `none` / `off` keep data in India) |
+| `TEAM_PHOTOS` | not set, `none` or `claude` |
+| `ANTHROPIC_API_KEY` | set, if any of the three above is `claude` |
+| `ANTHROPIC_ZDR` | `yes`, if any of the three is `claude`: set it only once zero data retention and a DPA with Anthropic are signed |
 | `SEED_FAKE_DATABASES` | not set |
 | `TRUST_PROXY_HOPS` | a small number (1 with Caddy in front) |
 

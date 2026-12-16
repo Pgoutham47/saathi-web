@@ -75,7 +75,7 @@ describe('The agent team: moneylender escape', () => {
   async function applicant(interview = false) {
     const api = client(app);
     const { cookie } = await signInWithPhone(app, undefined, 'kn');
-    await api.post('/consent', { noticeVersion: CURRENT_NOTICE_VERSION, language: 'kn' }, cookie).expect(200);
+    await api.post('/consent', { noticeVersion: CURRENT_NOTICE_VERSION, language: 'kn', ai: true }, cookie).expect(200);
     await api.patch('/me', { name: TAILOR.applicantName }, cookie).expect(200);
     const id = (await api.post('/applications', {}, cookie).expect(200)).body.application.id as string;
     if (!interview) return { cookie, id };

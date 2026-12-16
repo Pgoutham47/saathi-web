@@ -7,7 +7,7 @@ import type { Language } from '../db/schema.js';
  *
  * The Kannada and Hindi texts need checking by a native speaker before launch.
  */
-export const CURRENT_NOTICE_VERSION = '2026-12-v8';
+export const CURRENT_NOTICE_VERSION = '2026-12-v9';
 /* v2 (Phase 1): adds the business answers, age, gender, social category, family income, current loans and the chat. */
 /* v3 (Phase 3): adds document photos, the Aadhaar number (last 4 digits only), the Udyam number and the application file. */
 /* v3 also covers phase 2: bank and UPI app statements, and photos of business records. */
@@ -17,6 +17,7 @@ export const CURRENT_NOTICE_VERSION = '2026-12-v8';
 /* v5 (Phase 6 groups): adds a helper acting for you (only with your yes, shown in your history, removable), and a group's members, roles and records (each member's own yes by a code to her phone, the phone not kept); federations see progress. */
 /* v6 (Phase 8, pilot): only for people aged 18 or older; says plainly which data leaves India (Anthropic in the USA for the AI chat and
    document reading; the browser maker for voice on some phones); says what deleting removes, including the file at the bank or office. */
+/* v9: AI becomes a separate yes, off by default; lists every kind of data that goes to Anthropic (USA) and the 24-hour deletion condition. */
 /* v5 also covers Phase 7: the readiness score (business and money facts only) and the monthly fairness check (gender, category and district counted only in totals, small groups never shown). */
 
 export interface NoticeItem {
@@ -33,6 +34,9 @@ export interface Notice {
   rights: string[];
   complain: string;
   agree: string;
+  /** The separate, optional yes to AI, shown unticked below the notice. */
+  aiChoice: string;
+  aiChoiceHint: string;
 }
 
 export const NOTICES: Record<Language, Notice> = {
@@ -60,11 +64,11 @@ export const NOTICES: Record<Language, Notice> = {
       { data: 'Loans you have now, and any past default', why: 'To show what your loans really cost, and because schemes check for defaults.' },
       {
         data: 'Your chat with Saathi',
-        why: 'So the conversation can continue. When the AI helper is on, your messages are sent to Anthropic, the company that makes the AI, to write the replies.',
+        why: 'So the conversation can continue. Only if you say yes to AI: your messages and saved answers are sent to Anthropic, the company that makes the AI, to write the replies.',
       },
       {
         data: 'Photos of your documents (Aadhaar, PAN, voter ID, bills, certificates, your photo)',
-        why: 'To check them and put them in your application. Kept locked (encrypted). A photo that fails the check is not kept. When automatic reading is on, the photo is sent to Anthropic, the company that makes the AI, to read it.',
+        why: 'To check them and put them in your application. Kept locked (encrypted). A photo that fails the check is not kept. Only if you say yes to AI: the photo is sent to Anthropic, the company that makes the AI, to read it.',
       },
       {
         data: 'Your Aadhaar number: only its last 4 digits',
@@ -113,7 +117,7 @@ export const NOTICES: Record<Language, Notice> = {
       },
       {
         data: 'Where your data is kept',
-        why: 'On Saathi\'s servers in India. Only these leave India: your chat messages and document photos when the AI helper or automatic reading is on (sent to Anthropic, in the USA, which does not keep them to train its AI), and your voice on phones where the browser maker turns speech into text on its own servers.',
+        why: 'On Saathi\'s servers in India. AI is a separate choice: it is off unless you say yes, and you can turn it off at any time in Me. Only if you say yes, these go to Anthropic, the company that makes the AI, in the USA: your chat and saved answers, document photos, your bank and UPI transactions with the income summary, photos of your records, your current loans, your application file before you approve it (without your name or mobile), and the bank\'s questions and decision. Saathi turns AI on for real applications only after Anthropic agrees in writing to delete them within 24 hours. Turning AI off or deleting your data can\'t call back what was already sent. Your voice also leaves India on phones where the browser maker turns speech into text on its own servers.',
       },
     ],
     whoSees: 'Only you, and our team when you ask for help. Nobody else, unless you say yes first.',
@@ -121,6 +125,8 @@ export const NOTICES: Record<Language, Notice> = {
     rights: ['See your data and its history', 'Change your name and language', 'Withdraw your agreement', 'Delete your data at any time'],
     complain: 'Questions or complaints: write to our grievance officer. If you are not satisfied, you can complain to the Data Protection Board of India.',
     agree: 'I agree',
+    aiChoice: 'Yes, use AI to help me. My data goes to Anthropic in the USA, as above.',
+    aiChoiceHint: 'Optional. Saathi works without it: the questions are fixed, and documents are checked by their file only. You can change this in Me at any time.',
   },
   kn: {
     title: 'ಶುರು ಮಾಡುವ ಮೊದಲು: ನಿಮ್ಮ ಮಾಹಿತಿ',
@@ -146,11 +152,11 @@ export const NOTICES: Record<Language, Notice> = {
       { data: 'ಈಗಿರುವ ಸಾಲಗಳು, ಮತ್ತು ಹಿಂದಿನ ಡೀಫಾಲ್ಟ್', why: 'ನಿಮ್ಮ ಸಾಲಗಳಿಗೆ ನಿಜವಾಗಿ ಎಷ್ಟು ಖರ್ಚು ಎಂದು ತೋರಿಸಲು, ಮತ್ತು ಯೋಜನೆಗಳು ಡೀಫಾಲ್ಟ್ ಪರಿಶೀಲಿಸುವುದರಿಂದ.' },
       {
         data: 'ಸಾಥಿಯೊಂದಿಗಿನ ನಿಮ್ಮ ಮಾತುಕತೆ',
-        why: 'ಮಾತುಕತೆ ಮುಂದುವರಿಯಲು. AI ಸಹಾಯಕ ಆನ್ ಇದ್ದಾಗ, ಉತ್ತರ ಬರೆಯಲು ನಿಮ್ಮ ಸಂದೇಶಗಳನ್ನು AI ತಯಾರಿಸುವ ಆಂಥ್ರೋಪಿಕ್ ಕಂಪನಿಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ.',
+        why: 'ಮಾತುಕತೆ ಮುಂದುವರಿಯಲು. ನೀವು AI ಗೆ ಹೌದು ಎಂದರೆ ಮಾತ್ರ: ಉತ್ತರ ಬರೆಯಲು ನಿಮ್ಮ ಸಂದೇಶಗಳು ಮತ್ತು ಉಳಿಸಿದ ಉತ್ತರಗಳನ್ನು AI ತಯಾರಿಸುವ ಆಂಥ್ರೋಪಿಕ್ ಕಂಪನಿಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ.',
       },
       {
         data: 'ನಿಮ್ಮ ದಾಖಲೆಗಳ ಫೋಟೋಗಳು (ಆಧಾರ್, ಪ್ಯಾನ್, ಮತದಾರರ ಚೀಟಿ, ಬಿಲ್‌ಗಳು, ಪ್ರಮಾಣಪತ್ರಗಳು, ನಿಮ್ಮ ಫೋಟೋ)',
-        why: 'ಅವುಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ನಿಮ್ಮ ಅರ್ಜಿಗೆ ಸೇರಿಸಲು. ಬೀಗ ಹಾಕಿ (ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿ) ಇಡಲಾಗುತ್ತದೆ. ಪರಿಶೀಲನೆಯಲ್ಲಿ ವಿಫಲವಾದ ಫೋಟೋ ಇಟ್ಟುಕೊಳ್ಳುವುದಿಲ್ಲ. ಸ್ವಯಂ ಓದುವಿಕೆ ಆನ್ ಇದ್ದಾಗ, ಓದಲು ಫೋಟೋವನ್ನು AI ತಯಾರಿಸುವ ಆಂಥ್ರೋಪಿಕ್ ಕಂಪನಿಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ.',
+        why: 'ಅವುಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ನಿಮ್ಮ ಅರ್ಜಿಗೆ ಸೇರಿಸಲು. ಬೀಗ ಹಾಕಿ (ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿ) ಇಡಲಾಗುತ್ತದೆ. ಪರಿಶೀಲನೆಯಲ್ಲಿ ವಿಫಲವಾದ ಫೋಟೋ ಇಟ್ಟುಕೊಳ್ಳುವುದಿಲ್ಲ. ನೀವು AI ಗೆ ಹೌದು ಎಂದರೆ ಮಾತ್ರ: ಫೋಟೋ ಓದಲು ಅದನ್ನು AI ತಯಾರಿಸುವ ಆಂಥ್ರೋಪಿಕ್ ಕಂಪನಿಗೆ ಕಳುಹಿಸಲಾಗುತ್ತದೆ.',
       },
       {
         data: 'ನಿಮ್ಮ ಆಧಾರ್ ಸಂಖ್ಯೆ: ಕೊನೆಯ 4 ಅಂಕಿಗಳು ಮಾತ್ರ',
@@ -199,7 +205,7 @@ export const NOTICES: Record<Language, Notice> = {
       },
       {
         data: 'ನಿಮ್ಮ ಮಾಹಿತಿ ಎಲ್ಲಿ ಇರುತ್ತದೆ',
-        why: 'ಭಾರತದಲ್ಲಿರುವ ಸಾಥಿಯ ಸರ್ವರ್‌ಗಳಲ್ಲಿ. ಇವು ಮಾತ್ರ ಭಾರತದಿಂದ ಹೊರಗೆ ಹೋಗುತ್ತವೆ: AI ಸಹಾಯಕ ಅಥವಾ ಸ್ವಯಂ ಓದುವಿಕೆ ಆನ್ ಇದ್ದಾಗ ನಿಮ್ಮ ಸಂದೇಶಗಳು ಮತ್ತು ದಾಖಲೆಗಳ ಫೋಟೋಗಳು (ಅಮೆರಿಕದ ಆಂಥ್ರೋಪಿಕ್ ಕಂಪನಿಗೆ; ಅದು ಇವುಗಳನ್ನು ತನ್ನ AI ಕಲಿಸಲು ಇಟ್ಟುಕೊಳ್ಳುವುದಿಲ್ಲ), ಮತ್ತು ಬ್ರೌಸರ್ ತಯಾರಕರು ತಮ್ಮ ಸರ್ವರ್‌ಗಳಲ್ಲಿ ಮಾತನ್ನು ಅಕ್ಷರಕ್ಕೆ ಬದಲಿಸುವ ಫೋನ್‌ಗಳಲ್ಲಿ ನಿಮ್ಮ ಧ್ವನಿ.',
+        why: 'ಭಾರತದಲ್ಲಿರುವ ಸಾಥಿಯ ಸರ್ವರ್‌ಗಳಲ್ಲಿ. AI ಒಂದು ಬೇರೆ ಆಯ್ಕೆ: ನೀವು ಹೌದು ಎನ್ನದಿದ್ದರೆ ಅದು ಆಫ್ ಇರುತ್ತದೆ, ಮತ್ತು \'ನಾನು\' ಪುಟದಲ್ಲಿ ಯಾವಾಗ ಬೇಕಾದರೂ ಆಫ್ ಮಾಡಬಹುದು. ನೀವು ಹೌದು ಎಂದರೆ ಮಾತ್ರ, ಇವು ಅಮೆರಿಕದ AI ಕಂಪನಿ ಆಂಥ್ರೋಪಿಕ್‌ಗೆ ಹೋಗುತ್ತವೆ: ನಿಮ್ಮ ಮಾತುಕತೆ ಮತ್ತು ಉಳಿಸಿದ ಉತ್ತರಗಳು, ದಾಖಲೆಗಳ ಫೋಟೋಗಳು, ಆದಾಯದ ಸಾರಾಂಶದೊಂದಿಗೆ ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಮತ್ತು UPI ವಹಿವಾಟುಗಳು, ದಾಖಲೆ ಪುಸ್ತಕಗಳ ಫೋಟೋಗಳು, ಈಗಿರುವ ಸಾಲಗಳು, ನೀವು ಒಪ್ಪುವ ಮೊದಲು ನಿಮ್ಮ ಅರ್ಜಿ ಫೈಲ್ (ನಿಮ್ಮ ಹೆಸರು ಮತ್ತು ಮೊಬೈಲ್ ಇಲ್ಲದೆ), ಮತ್ತು ಬ್ಯಾಂಕಿನ ಪ್ರಶ್ನೆಗಳು ಮತ್ತು ನಿರ್ಧಾರ. 24 ಗಂಟೆಗಳಲ್ಲಿ ಅಳಿಸುವುದಾಗಿ ಆಂಥ್ರೋಪಿಕ್ ಬರವಣಿಗೆಯಲ್ಲಿ ಒಪ್ಪಿದ ನಂತರವೇ ಸಾಥಿ ನಿಜವಾದ ಅರ್ಜಿಗಳಿಗೆ AI ಆನ್ ಮಾಡುತ್ತದೆ. AI ಆಫ್ ಮಾಡಿದರೂ ಅಥವಾ ಮಾಹಿತಿ ಅಳಿಸಿದರೂ ಈಗಾಗಲೇ ಕಳುಹಿಸಿದ್ದನ್ನು ಹಿಂಪಡೆಯಲು ಆಗುವುದಿಲ್ಲ. ಕೆಲವು ಫೋನ್‌ಗಳಲ್ಲಿ ಬ್ರೌಸರ್ ತಯಾರಕರು ತಮ್ಮ ಸರ್ವರ್‌ಗಳಲ್ಲಿ ಮಾತನ್ನು ಅಕ್ಷರಗಳಾಗಿ ಮಾಡುವಾಗ ನಿಮ್ಮ ಧ್ವನಿಯೂ ಭಾರತದಿಂದ ಹೊರಗೆ ಹೋಗುತ್ತದೆ.',
       },
     ],
     whoSees: 'ನೀವು ಮಾತ್ರ, ಮತ್ತು ನೀವು ಸಹಾಯ ಕೇಳಿದಾಗ ನಮ್ಮ ತಂಡ. ನೀವು ಮೊದಲು ಒಪ್ಪದೆ ಬೇರೆ ಯಾರಿಗೂ ಇಲ್ಲ.',
@@ -207,6 +213,8 @@ export const NOTICES: Record<Language, Notice> = {
     rights: ['ನಿಮ್ಮ ಮಾಹಿತಿ ಮತ್ತು ಅದರ ದಾಖಲೆ ನೋಡಿ', 'ಹೆಸರು ಮತ್ತು ಭಾಷೆ ಬದಲಿಸಿ', 'ನಿಮ್ಮ ಒಪ್ಪಿಗೆ ಹಿಂಪಡೆಯಿರಿ', 'ಯಾವಾಗ ಬೇಕಾದರೂ ನಿಮ್ಮ ಮಾಹಿತಿ ಅಳಿಸಿ'],
     complain: 'ಪ್ರಶ್ನೆ ಅಥವಾ ದೂರು: ನಮ್ಮ ಕುಂದುಕೊರತೆ ಅಧಿಕಾರಿಗೆ ಬರೆಯಿರಿ. ತೃಪ್ತಿ ಆಗದಿದ್ದರೆ, ಭಾರತದ ಡೇಟಾ ಸಂರಕ್ಷಣಾ ಮಂಡಳಿಗೆ ದೂರು ನೀಡಬಹುದು.',
     agree: 'ನಾನು ಒಪ್ಪುತ್ತೇನೆ',
+    aiChoice: 'ಹೌದು, ನನಗೆ ಸಹಾಯ ಮಾಡಲು AI ಬಳಸಿ. ಮೇಲೆ ಹೇಳಿದಂತೆ ನನ್ನ ಮಾಹಿತಿ ಅಮೆರಿಕದ ಆಂಥ್ರೋಪಿಕ್‌ಗೆ ಹೋಗುತ್ತದೆ.',
+    aiChoiceHint: 'ಐಚ್ಛಿಕ. ಇದಿಲ್ಲದೆಯೂ ಸಾಥಿ ಕೆಲಸ ಮಾಡುತ್ತದೆ: ಪ್ರಶ್ನೆಗಳು ನಿಗದಿತವಾಗಿರುತ್ತವೆ, ಮತ್ತು ದಾಖಲೆಗಳನ್ನು ಫೈಲ್ ಮಾತ್ರ ನೋಡಿ ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ. \'ನಾನು\' ಪುಟದಲ್ಲಿ ಯಾವಾಗ ಬೇಕಾದರೂ ಬದಲಾಯಿಸಬಹುದು.',
   },
   hi: {
     title: 'शुरू करने से पहले: आपकी जानकारी',
@@ -232,11 +240,11 @@ export const NOTICES: Record<Language, Notice> = {
       { data: 'अभी के कर्ज़, और कोई पुराना डिफ़ॉल्ट', why: 'यह दिखाने के लिए कि आपके कर्ज़ असल में कितने महँगे हैं, और क्योंकि योजनाएँ डिफ़ॉल्ट की जाँच करती हैं।' },
       {
         data: 'साथी से आपकी बातचीत',
-        why: 'ताकि बातचीत आगे चल सके। जब AI सहायक चालू हो, जवाब लिखने के लिए आपके संदेश AI बनाने वाली कंपनी एंथ्रोपिक को भेजे जाते हैं।',
+        why: 'ताकि बातचीत आगे चल सके। सिर्फ़ अगर आप AI के लिए हाँ कहें: जवाब लिखने के लिए आपके संदेश और सहेजे गए जवाब AI बनाने वाली कंपनी एंथ्रोपिक को भेजे जाते हैं।',
       },
       {
         data: 'आपके दस्तावेज़ों की फ़ोटो (आधार, पैन, वोटर आईडी, बिल, प्रमाणपत्र, आपकी फ़ोटो)',
-        why: 'उन्हें जाँचने और आपके आवेदन में लगाने के लिए। ताले में (एन्क्रिप्ट करके) रखी जाती हैं। जाँच में फ़ेल हुई फ़ोटो नहीं रखी जाती। जब अपने-आप पढ़ना चालू हो, पढ़ने के लिए फ़ोटो AI बनाने वाली कंपनी एंथ्रोपिक को भेजी जाती है।',
+        why: 'उन्हें जाँचने और आपके आवेदन में लगाने के लिए। ताले में (एन्क्रिप्ट करके) रखी जाती हैं। जाँच में फ़ेल हुई फ़ोटो नहीं रखी जाती। सिर्फ़ अगर आप AI के लिए हाँ कहें: फ़ोटो पढ़ने के लिए उसे AI बनाने वाली कंपनी एंथ्रोपिक को भेजा जाता है।',
       },
       {
         data: 'आपका आधार नंबर: सिर्फ़ आख़िरी 4 अंक',
@@ -285,7 +293,7 @@ export const NOTICES: Record<Language, Notice> = {
       },
       {
         data: 'आपकी जानकारी कहाँ रखी जाती है',
-        why: 'भारत में साथी के सर्वर पर। सिर्फ़ ये भारत से बाहर जाते हैं: AI सहायक या अपने-आप पढ़ना चालू होने पर आपके संदेश और दस्तावेज़ों की फ़ोटो (अमेरिका की कंपनी एंथ्रोपिक को; वह इन्हें अपना AI सिखाने के लिए नहीं रखती), और उन फ़ोन पर आपकी आवाज़ जहाँ ब्राउज़र बनाने वाली कंपनी अपने सर्वर पर बोली को लिखे शब्दों में बदलती है।',
+        why: 'भारत में साथी के सर्वर पर। AI एक अलग चुनाव है: जब तक आप हाँ न कहें यह बंद रहता है, और \'मैं\' पेज पर इसे कभी भी बंद कर सकते हैं। सिर्फ़ अगर आप हाँ कहें, तो ये अमेरिका की AI कंपनी एंथ्रोपिक को जाते हैं: आपकी बातचीत और सहेजे गए जवाब, दस्तावेज़ों की फ़ोटो, आमदनी के सारांश के साथ आपके बैंक और UPI लेन-देन, हिसाब की किताबों की फ़ोटो, अभी के कर्ज़, मंज़ूरी से पहले आपकी आवेदन फ़ाइल (आपके नाम और मोबाइल के बिना), और बैंक के सवाल और फ़ैसला। साथी असली आवेदनों के लिए AI तभी चालू करता है जब एंथ्रोपिक लिखकर मान ले कि वह इन्हें 24 घंटे में मिटा देगा। AI बंद करने या जानकारी मिटाने से जो पहले भेजा जा चुका है वह वापस नहीं आता। कुछ फ़ोन पर ब्राउज़र बनाने वाली कंपनी अपने सर्वर पर बोली को लिखे शब्दों में बदलती है, तब आपकी आवाज़ भी भारत से बाहर जाती है।',
       },
     ],
     whoSees: 'सिर्फ़ आप, और जब आप मदद माँगें तब हमारी टीम। आपकी हाँ के बिना और कोई नहीं।',
@@ -293,6 +301,8 @@ export const NOTICES: Record<Language, Notice> = {
     rights: ['अपनी जानकारी और उसका रिकॉर्ड देखें', 'नाम और भाषा बदलें', 'अपनी सहमति वापस लें', 'कभी भी अपनी जानकारी मिटाएँ'],
     complain: 'सवाल या शिकायत: हमारे शिकायत अधिकारी को लिखें। संतुष्ट न हों तो भारत के डेटा संरक्षण बोर्ड से शिकायत कर सकते हैं।',
     agree: 'मैं सहमत हूँ',
+    aiChoice: 'हाँ, मेरी मदद के लिए AI इस्तेमाल करें। ऊपर बताए अनुसार मेरी जानकारी अमेरिका की एंथ्रोपिक को जाती है।',
+    aiChoiceHint: 'ज़रूरी नहीं। साथी इसके बिना भी चलता है: सवाल तय होते हैं, और दस्तावेज़ सिर्फ़ फ़ाइल देखकर जाँचे जाते हैं। \'मैं\' पेज पर इसे कभी भी बदल सकते हैं।',
   },
 };
 

@@ -11,7 +11,11 @@ export interface FileLine {
   note: string | null;
 }
 
-/** The application file exactly as the owner would approve it, in English, with a ref for every section and field. People's names are hidden. */
+/**
+ * The application file as the owner would approve it, in English, with a ref for every section and field. It goes to
+ * Claude (Anthropic, USA), so it carries only what a review needs: names, the mobile, the Udyam number and protected facts
+ * (gender, category, religion, education, family income) are replaced by "given, hidden". Saathi's rules decide scheme fit.
+ */
 export interface FilePack {
   language: Language;
   /** Required documents still missing (requirement ids). While any are missing, the file can't be approved. */
@@ -22,9 +26,19 @@ export interface FilePack {
 /** Shown in place of a person's name: the manager doesn't need anyone's name, so names don't go to the AI. */
 export const NAME_HIDDEN = 'Given (name hidden)';
 
-/** The English value, with people's names taken out: the applicant's, and a group's members'. */
-function withoutNames(section: string, label: string, value: string, note: string | undefined): string {
-  if (section === 'applicant' && label === 'Name' && note !== 'missing') return NAME_HIDDEN;
+/** Shown in place of a value that was given but doesn't need to leave India for a review. */
+export const VALUE_HIDDEN = 'Given (hidden)';
+
+/** Protected facts in "You and your business": the rules use them for scheme fit; a review of the file's strength doesn't. */
+const PROTECTED = new Set(['Gender', 'Category', 'Religious minority', 'Education', 'Family income in a year']);
+
+/** The English value, with what the review doesn't need taken out: people's names, the mobile, the Udyam number, protected facts. */
+function minimised(section: string, label: string, value: string, note: string | undefined): string {
+  if (note === 'missing') return value;
+  if (section === 'applicant' && label === 'Name') return NAME_HIDDEN;
+  if (section === 'applicant' && label === 'Mobile') return VALUE_HIDDEN;
+  if (section === 'udyam' && label === 'Udyam number' && /\d/.test(value)) return 'Registered (number hidden)';
+  if (section === 'business' && PROTECTED.has(label)) return VALUE_HIDDEN;
   if (section !== 'group') return value;
   const items = value.split(', ').filter(Boolean);
   // "Asha (Leader), Meena (Member)" → "Member 1 (Leader), Member 2 (Member)"
@@ -41,7 +55,7 @@ export function buildFilePack(sections: FileSection[], missing: string[], langua
     sections: sections.map((s) => ({
       id: s.id,
       title: s.title.en,
-      fields: s.fields.map((f, i) => ({ ref: `${s.id}.${i + 1}`, label: f.label.en, value: withoutNames(s.id, f.label.en, f.value.en, f.note), note: f.note ?? null })),
+      fields: s.fields.map((f, i) => ({ ref: `${s.id}.${i + 1}`, label: f.label.en, value: minimised(s.id, f.label.en, f.value.en, f.note), note: f.note ?? null })),
     })),
   };
 }

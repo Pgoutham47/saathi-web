@@ -110,7 +110,7 @@ describe('Lender and agency side', () => {
   async function sentFile(language: string, district: string, schemeId: string) {
     const api = client(app);
     const { cookie, body } = await signInWithPhone(app, undefined, language);
-    await api.post('/consent', { noticeVersion: CURRENT_NOTICE_VERSION, language }, cookie).expect(200);
+    await api.post('/consent', { noticeVersion: CURRENT_NOTICE_VERSION, language, ai: true }, cookie).expect(200);
     const id = (await api.post('/applications', {}, cookie).expect(200)).body.application.id as string;
     await api.post(`/applications/${id}/loans`, { lenderType: 'moneylender', amount: 40000, ratePercent: 3, ratePeriod: 'month' }, cookie).expect(201);
     await answerInterview(api, id, cookie, tailorFacts(district));
@@ -432,7 +432,7 @@ describe('Lender and agency side', () => {
   it('before sending, the status says so', async () => {
     const api = client(app);
     const { cookie } = await signInWithPhone(app);
-    await api.post('/consent', { noticeVersion: CURRENT_NOTICE_VERSION, language: 'en' }, cookie).expect(200);
+    await api.post('/consent', { noticeVersion: CURRENT_NOTICE_VERSION, language: 'en', ai: true }, cookie).expect(200);
     const id = (await api.post('/applications', {}, cookie).expect(200)).body.application.id as string;
     expect((await api.get(`/applications/${id}/status`, cookie).expect(200)).body).toEqual({ applicationId: id, sent: false });
     await api.put(`/applications/${id}/repayment-consent`, { given: true }, cookie).expect(409);

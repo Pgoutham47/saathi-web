@@ -23,6 +23,8 @@ type FixScreen = "answers" | "choose" | "income" | "documents" | "udyam" | "grou
 export interface BankManagerView {
   agent: "bank_manager";
   status: "none" | "waiting" | "running" | "done" | "failed" | "off" | "sent";
+  /** Off because the owner hasn't said yes to AI; they can turn it on in Me. */
+  aiOff?: boolean;
   report: {
     verdict: Verdict;
     summary: Said;
@@ -121,7 +123,7 @@ export function BankManager({ applicationId, digest }: { applicationId: string; 
         <p className="text-ink-soft">{t("bmIntro")}</p>
       </div>
 
-      {view.status === "off" && <p className="text-ink-soft">{t("bmOff")}</p>}
+      {view.status === "off" && <p className="text-ink-soft">{t(view.aiOff ? "aiOffCard" : "bmOff")}</p>}
 
       {view.status === "waiting" && (
         <div className="flex flex-col gap-2" role="status">

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { Checkbox } from "@/components/controls";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Brand, Button, Card, ErrorText, Loading, Screen } from "@/components/ui";
 import { useLanguage } from "@/i18n/language";
@@ -17,6 +18,8 @@ export default function NoticePage() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
   const [busy, setBusy] = useState(false);
+  // The yes to AI is separate and starts unticked: Saathi works without it.
+  const [ai, setAi] = useState(false);
 
   useEffect(() => {
     getMe()
@@ -39,7 +42,7 @@ export default function NoticePage() {
     setBusy(true);
     setError(null);
     try {
-      await api("/consent", { method: "POST", body: { noticeVersion: notice.version, language: notice.language } });
+      await api("/consent", { method: "POST", body: { noticeVersion: notice.version, language: notice.language, ai } });
       router.replace("/home");
     } catch (e) {
       // 409: the notice changed while it was open; show the new one.
@@ -127,6 +130,9 @@ export default function NoticePage() {
         </>
       ) : (
         <div className="sticky bottom-0 -mx-5 flex flex-col gap-3 border-t border-line bg-paper px-5 py-4">
+          <Checkbox checked={ai} onChange={setAi} hint={notice.aiChoiceHint} className="rounded-xl bg-brand-tint px-3 py-2.5 text-[15px]">
+            {notice.aiChoice}
+          </Checkbox>
           <Button onClick={agree} disabled={busy}>
             {notice.agree}
           </Button>

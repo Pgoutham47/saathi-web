@@ -93,7 +93,7 @@ describe('Documents and the application file', () => {
   async function tailorWithMudra(language = 'kn') {
     const api = client(app);
     const { cookie, body } = await signInWithPhone(app, undefined, language);
-    await api.post('/consent', { noticeVersion: CURRENT_NOTICE_VERSION, language }, cookie).expect(200);
+    await api.post('/consent', { noticeVersion: CURRENT_NOTICE_VERSION, language, ai: true }, cookie).expect(200);
     const id = (await api.post('/applications', {}, cookie).expect(200)).body.application.id as string;
     await api.post(`/applications/${id}/loans`, { lenderType: 'moneylender', amount: 40000, ratePercent: 3, ratePeriod: 'month' }, cookie).expect(201);
     await answerInterview(api, id, cookie, TAILOR);
@@ -278,6 +278,22 @@ describe('Documents and the application file', () => {
     );
     expect(left.rows[0]).toEqual({ documents: '0', udyam: '0', approvals: '0' });
     expect(readdirSync(storageDir)).toHaveLength(0);
+  });
+
+  it('reads photos with AI only after the owner says yes to AI', async () => {
+    const api = client(app);
+    const { cookie, id } = await tailorWithMudra('en');
+    await api.put('/consent/ai', { allow: false }, cookie).expect(200);
+    await api.patch('/me', { name: NAME }, cookie).expect(200);
+    await api.post(`/applications/${id}/choice`, { path: 'scheme', schemeId: 'mudra' }, cookie).expect(200);
+    expect((await api.get(`/applications/${id}/documents`, cookie).expect(200)).body.checkedBy).toBe('none');
+    // An electricity bill as her Aadhaar: the AI would reject it, but no photo goes to the AI, so only the file checks run.
+    const unread = (await upload(id, cookie, 'aadhaar', testPng(800, 600, { kind: 'address_proof', name: NAME }, 7)).expect(201)).body;
+    expect(unread.accepted).toBe(true);
+
+    await api.put('/consent/ai', { allow: true }, cookie).expect(200);
+    expect((await api.get(`/applications/${id}/documents`, cookie).expect(200)).body.checkedBy).toBe('claude');
+    expect((await upload(id, cookie, 'aadhaar', testPng(800, 600, { kind: 'address_proof', name: NAME }, 8)).expect(201)).body.accepted).toBe(false);
   });
 
   it('a plain bank loan has its own checklist, and sending is refused without a yes', async () => {

@@ -76,9 +76,11 @@ export class NeverGiveUpService implements OnModuleInit, OnModuleDestroy {
     await this.mine(applicationId, user);
     const file = await this.lending.fileFor(applicationId);
     const kase = caseOf(file?.status);
-    const empty = { agent: AGENT, case: kase, status: 'none' as TeamStatus | 'none', report: null as NeverGiveUpReport | null, questions: [] as TeamQuestion[], error: null as string | null, finishedAt: null as Date | null };
+    const empty = { agent: AGENT, case: kase, status: 'none' as TeamStatus | 'none', report: null as NeverGiveUpReport | null, questions: [] as TeamQuestion[], error: null as string | null, finishedAt: null as Date | null, aiOff: false };
     if (!file || !kase) return empty;
     if (!this.coach) return { ...empty, status: 'off' as const };
+    // The owner hasn't said yes to AI: nothing is sent, and the screen says how to turn it on.
+    if (!(await this.consent.aiAllowed(file.applicantId))) return { ...empty, status: 'off' as const, aiOff: true };
 
     const [requests, row, owner] = await Promise.all([this.lending.requests(file.fileId), this.row(applicationId), this.users.findById(file.applicantId)]);
     const questions = row?.questions ?? [];
@@ -166,7 +168,7 @@ export class NeverGiveUpService implements OnModuleInit, OnModuleDestroy {
   private async advise(applicationId: string, coach: Coach): Promise<'ran' | 'skipped' | 'failed'> {
     const [application] = await this.db.select().from(applications).where(eq(applications.id, applicationId));
     if (!application || application.closedAt) return 'skipped';
-    if (!(await this.consent.current(application.userId))) return 'skipped';
+    if (!(await this.consent.aiAllowed(application.userId))) return 'skipped';
     const user = await this.users.findById(application.userId);
     const file = await this.lending.fileFor(applicationId);
     if (!user || !file || !caseOf(file.status)) return 'skipped';

@@ -3,7 +3,7 @@ import { InjectDrizzle } from '@nestjs/drizzle';
 import { and, desc, eq, isNull } from 'drizzle-orm';
 import { AuditService } from '../audit/audit.service.js';
 import type { Database } from '../db/database.js';
-import { consents, type Language } from '../db/schema.js';
+import { aiConsents, consents, type Language } from '../db/schema.js';
 import { CURRENT_NOTICE_VERSION } from './notice.js';
 
 @Injectable()
@@ -36,7 +36,7 @@ export class ConsentService {
     return row;
   }
 
-  /** Withdraws every live agreement. Returns whether there was one. */
+  /** Withdraws every live agreement, and the yes to AI with it. Returns whether there was one. */
   async withdraw(userId: string): Promise<boolean> {
     const rows = await this.db
       .update(consents)
@@ -44,6 +44,39 @@ export class ConsentService {
       .where(and(eq(consents.userId, userId), isNull(consents.withdrawnAt)))
       .returning({ id: consents.id });
     if (rows.length) await this.audit.record('consent.withdrawn', { actorId: userId });
+    await this.stopAi(userId);
+    return rows.length > 0;
+  }
+
+  /**
+   * Whether this person said yes to AI: their data sent to Claude (Anthropic, in the USA). Off until they say yes on
+   * their own phone, and only while they also agree to the current notice. Every Claude call for an owner checks this.
+   */
+  async aiAllowed(userId: string): Promise<boolean> {
+    if (!(await this.current(userId))) return false;
+    const [row] = await this.db
+      .select({ id: aiConsents.id })
+      .from(aiConsents)
+      .where(and(eq(aiConsents.userId, userId), isNull(aiConsents.withdrawnAt)))
+      .limit(1);
+    return !!row;
+  }
+
+  /** Records the person's own yes to AI. Only from their own signed-in phone: the consent routes are closed to helpers. */
+  async allowAi(userId: string, language: Language) {
+    if (await this.aiAllowed(userId)) return;
+    await this.db.insert(aiConsents).values({ userId, noticeVersion: CURRENT_NOTICE_VERSION, language });
+    await this.audit.record('ai.allowed', { actorId: userId, details: { noticeVersion: CURRENT_NOTICE_VERSION, language } });
+  }
+
+  /** Stops AI for this person. Agents and the chat stop at their next step; what was already sent can't be called back. */
+  async stopAi(userId: string): Promise<boolean> {
+    const rows = await this.db
+      .update(aiConsents)
+      .set({ withdrawnAt: new Date() })
+      .where(and(eq(aiConsents.userId, userId), isNull(aiConsents.withdrawnAt)))
+      .returning({ id: aiConsents.id });
+    if (rows.length) await this.audit.record('ai.stopped', { actorId: userId });
     return rows.length > 0;
   }
 }

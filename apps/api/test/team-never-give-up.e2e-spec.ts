@@ -139,7 +139,7 @@ describe('The agent team: never give up', () => {
   async function sentFile(language: string, district: string, schemeId: string) {
     const api = client(app);
     const { cookie, body } = await signInWithPhone(app, undefined, language);
-    await api.post('/consent', { noticeVersion: CURRENT_NOTICE_VERSION, language }, cookie).expect(200);
+    await api.post('/consent', { noticeVersion: CURRENT_NOTICE_VERSION, language, ai: true }, cookie).expect(200);
     const id = (await api.post('/applications', {}, cookie).expect(200)).body.application.id as string;
     await api.post(`/applications/${id}/loans`, { lenderType: 'moneylender', amount: 40000, ratePercent: 3, ratePeriod: 'month' }, cookie).expect(201);
     await answerInterview(api, id, cookie, tailorFacts(district));
@@ -283,7 +283,7 @@ describe('The agent team: never give up', () => {
   it('is only for the owner, with the notice agreed', async () => {
     const api = client(app);
     const { cookie } = await signInWithPhone(app);
-    await api.post('/consent', { noticeVersion: CURRENT_NOTICE_VERSION, language: 'en' }, cookie).expect(200);
+    await api.post('/consent', { noticeVersion: CURRENT_NOTICE_VERSION, language: 'en', ai: true }, cookie).expect(200);
     const id = (await api.post('/applications', {}, cookie).expect(200)).body.application.id as string;
     expect(await view(id, cookie)).toMatchObject({ status: 'none', report: null });
     const other = await signInWithPhone(app);

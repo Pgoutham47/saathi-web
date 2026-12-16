@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { DOCUMENT_KINDS, type DocumentKind } from '../../db/schema.js';
 import type { FileType } from '../file-check.js';
 import type { DocumentReader, ReadResult } from './reader.js';
+import { readerOn } from '../../config/ai.js';
 
 const MODEL = 'claude-opus-5-5';
 
@@ -66,8 +67,5 @@ export class ClaudeDocumentReader implements DocumentReader {
 
 /** Claude when it is switched on (DOCUMENT_READER=claude, or the agent's settings); otherwise no automatic reading. */
 export function chooseReader(): DocumentReader | null {
-  const mode = process.env.DOCUMENT_READER ?? process.env.AGENT_MODE;
-  if (mode === 'none' || mode === 'scripted') return null;
-  if (mode === 'claude' || process.env.ANTHROPIC_API_KEY) return new ClaudeDocumentReader();
-  return null;
+  return readerOn() ? new ClaudeDocumentReader() : null;
 }

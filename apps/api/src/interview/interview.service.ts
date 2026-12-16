@@ -8,6 +8,7 @@ import { displayValue, FACT_BY_KEY, parseFactValue, type FactKey, type Facts } f
 import { SchemesService } from '../schemes/schemes.service.js';
 import type { User } from '../users/user.js';
 import type { AgentEvent, AgentTools } from './agent/agent.js';
+import { chatOn } from '../config/ai.js';
 import { ClaudeAgent } from './agent/claude-agent.js';
 import { ScriptedAgent } from './agent/scripted-agent.js';
 import { InterviewRepository, type Application, type NewLoan } from './interview.repository.js';
@@ -17,12 +18,9 @@ import { buildResults, resultsForAgent } from './results.js';
 const LOANS_DONE = { en: 'That is all my loans.', kn: 'ನನ್ನ ಸಾಲಗಳು ಇಷ್ಟೇ.', hi: 'मेरे कर्ज़ इतने ही हैं।' };
 const NOT_SURE_SAID = { en: 'Not sure', kn: 'ಖಚಿತವಿಲ್ಲ', hi: 'पक्का नहीं पता' };
 
-/** Claude when credentials are set (AGENT_MODE=claude, or an ANTHROPIC_API_KEY); otherwise the scripted agent. */
+/** Claude when the chat may use it (config/ai.ts); otherwise the scripted agent. Even then, only for owners who said yes to AI. */
 function chooseAgent(): ClaudeAgent | null {
-  const mode = process.env.AGENT_MODE;
-  if (mode === 'scripted') return null;
-  if (mode === 'claude' || process.env.ANTHROPIC_API_KEY) return new ClaudeAgent();
-  return null;
+  return chatOn() ? new ClaudeAgent() : null;
 }
 
 /**
@@ -43,8 +41,9 @@ export class InterviewService {
     private readonly audit: AuditService,
   ) {}
 
-  get agentMode() {
-    return this.claude?.mode ?? this.scripted.mode;
+  /** Claude for this owner: only when the chat may use it and the owner said yes to AI. Otherwise the scripted agent. */
+  private async claudeFor(userId: string) {
+    return this.claude && (await this.consent.aiAllowed(userId)) ? this.claude : null;
   }
 
   async current(user: User) {
@@ -204,7 +203,7 @@ export class InterviewService {
         choiceName: chosen?.data.name ?? null,
         createdAt: application.createdAt,
       },
-      agentMode: this.agentMode,
+      agentMode: (await this.claudeFor(application.userId))?.mode ?? this.scripted.mode,
       messages: await this.repo.listMessages(application.id),
       question: application.stage === 'interview' && progress.next ? questionView(progress.next) : null,
       progress: { answered: progress.answered, left: progress.left },
@@ -218,13 +217,14 @@ export class InterviewService {
    */
   private async talk(application: Application, user: User, event: AgentEvent, said: { role: 'applicant'; text: string }[], onText?: (soFar: string) => void) {
     const tools = this.toolsFor(application, user);
+    const claude = await this.claudeFor(application.userId);
     const turn = { language: user.language, facts: await this.repo.getFacts(user.id), event, history: application.agentHistory, tools, onText };
     let reply;
     try {
-      if (this.claude && (event.type === 'text' || !(await tools.status()).askNext)) reply = await this.claude.reply(turn);
+      if (claude && (event.type === 'text' || !(await tools.status()).askNext)) reply = await claude.reply(turn);
       else {
         reply = await this.scripted.reply(turn);
-        if (this.claude) reply = { ...reply, history: this.claude.note(turn.history, event, reply.text) };
+        if (claude) reply = { ...reply, history: claude.note(turn.history, event, reply.text) };
       }
     } catch (error) {
       this.logger.warn(`Claude agent failed, using the scripted agent: ${error instanceof Error ? error.message : String(error)}`);

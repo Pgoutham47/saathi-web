@@ -26,6 +26,8 @@ describe('which routes run as the applicant while acting', () => {
     ['GET', '/me/history'],
     ['POST', '/consent'],
     ['POST', '/consent/withdraw'],
+    ['GET', '/consent/ai'],
+    ['PUT', '/consent/ai'],
     ['GET', '/desk/files'],
     ['GET', '/admin/schemes'],
     ['GET', '/reports/files'],

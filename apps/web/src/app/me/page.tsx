@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppShell, RowLink, ShellMessage, useDesktop } from "@/components/app-shell";
 import { DesktopSettings, SETTING_ICONS, type SettingRow } from "@/components/settings";
+import { AiChoiceCard } from "@/components/ai-choice";
 import { ReportMoneyLink } from "@/components/helper-report";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Button, Card, ErrorText } from "@/components/ui";
@@ -60,6 +61,7 @@ export default function MePage() {
           onSignOut={signOut}
           error={<ErrorText>{error && t(error)}</ErrorText>}
         />
+        {own && <AiChoiceCard className="mt-6 p-6" />}
       </AppShell>
     );
   }
@@ -75,6 +77,8 @@ export default function MePage() {
         <h3 className="font-semibold">{t("language")}</h3>
         <LanguageSwitcher signedIn />
       </Card>
+
+      {own && <AiChoiceCard />}
 
       {own && (
         <div className="flex flex-col gap-2">

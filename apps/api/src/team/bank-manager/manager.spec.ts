@@ -68,6 +68,33 @@ describe('the file as the manager reads it', () => {
     expect(missingName.sections[0].fields[0].value).toBe('Missing');
   });
 
+  it('keeps the mobile, the Udyam number and protected facts out of what goes to Claude', () => {
+    const t = (en: string) => ({ en, kn: en, hi: en });
+    const sections: FileSection[] = [
+      { id: 'applicant', title: t('About you'), fields: [{ label: t('Name'), value: t('Asha Test') }, { label: t('Mobile'), value: t('••••••1234') }] },
+      {
+        id: 'business',
+        title: t('You and your business'),
+        fields: [
+          { label: t('What the business does'), value: t('Tailoring') },
+          { label: t('Gender'), value: t('Woman') },
+          { label: t('Category'), value: t('SC') },
+          { label: t('Religious minority'), value: t('No') },
+          { label: t('Education'), value: t('Class 10') },
+          { label: t('Family income in a year'), value: t('₹1,20,000') },
+        ],
+      },
+      { id: 'udyam', title: t('Udyam registration'), fields: [{ label: t('Udyam number'), value: t('UDYAM-KR-08-0012345') }] },
+    ];
+    const pack = buildFilePack(sections, [], 'en');
+    const text = JSON.stringify(pack);
+    for (const kept of ['1234', 'Woman', 'SC', 'Class 10', '1,20,000', 'UDYAM-KR']) expect(text).not.toContain(kept);
+    expect(pack.sections[1].fields.map((f) => f.value)).toEqual(['Tailoring', 'Given (hidden)', 'Given (hidden)', 'Given (hidden)', 'Given (hidden)', 'Given (hidden)']);
+    expect(pack.sections[2].fields[0].value).toBe('Registered (number hidden)');
+    const notRegistered = buildFilePack([{ id: 'udyam', title: t('Udyam'), fields: [{ label: t('Udyam number'), value: t('Not registered yet') }] }], [], 'en');
+    expect(notRegistered.sections[0].fields[0].value).toBe('Not registered yet');
+  });
+
   it('says what each cited ref is, in all three languages, and drops refs the file lacks', () => {
     expect(describeRefs(SECTIONS, ['loan.1', 'udyam', 'loan.9', 'nope.1', 'loan.x'])).toEqual({
       'loan.1': { section: t('The loan'), field: t('Amount') },

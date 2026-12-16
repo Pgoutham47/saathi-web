@@ -14,6 +14,7 @@ import { KIND_LABELS } from './kinds.js';
 import { DOCUMENT_READER, NoReader, type DocumentReader, type ReadResult } from './reader/reader.js';
 import { reasonText, type RejectionReason } from './reasons.js';
 import { DocumentStorage, sha256 } from './storage.js';
+import { ConsentService } from '../consent/consent.service.js';
 
 /** Enough for every document of one application, with retries; stops runaway uploads. */
 const MAX_DOCUMENTS = 60;
@@ -50,6 +51,7 @@ export class DocumentsService {
     private readonly interview: InterviewRepository,
     private readonly schemes: SchemesService,
     private readonly audit: AuditService,
+    private readonly consent: ConsentService,
     @Optional() @Inject(DOCUMENT_READER) reader?: DocumentReader | null,
   ) {
     this.reader = reader ?? new NoReader();
@@ -86,7 +88,9 @@ export class DocumentsService {
     let read: ReadResult | null | 'failed' = null;
     let readBy: 'claude' | 'none' = 'none';
     const fileType = checkFile(file);
-    if (!fileType.problem && this.reader.mode !== 'none' && !(kind === 'aadhaar' && fileType.type === 'application/pdf')) {
+    // The photo goes to Claude (Anthropic, USA) only if the owner said yes to AI; otherwise only the file checks run.
+    const readerOn = this.reader.mode !== 'none' && (await this.consent.aiAllowed(application.userId));
+    if (!fileType.problem && readerOn && !(kind === 'aadhaar' && fileType.type === 'application/pdf')) {
       try {
         read = (await this.reader.read(file, fileType.type, kind)) ?? 'failed';
         readBy = read === 'failed' ? 'none' : this.reader.mode;
@@ -154,7 +158,7 @@ export class DocumentsService {
     const previous = await this.repo.fromRejectedFiles(user.id);
     return {
       name: user.name,
-      checkedBy: this.reader.mode,
+      checkedBy: this.reader.mode !== 'none' && (await this.consent.aiAllowed(user.id)) ? this.reader.mode : ('none' as const),
       choice,
       checklist: state.map((s) => ({
         id: s.requirement.id,

@@ -91,7 +91,7 @@ describe('The agent team: mock bank manager', () => {
   async function applicant() {
     const api = client(app);
     const { cookie } = await signInWithPhone(app, undefined, 'kn');
-    await api.post('/consent', { noticeVersion: CURRENT_NOTICE_VERSION, language: 'kn' }, cookie).expect(200);
+    await api.post('/consent', { noticeVersion: CURRENT_NOTICE_VERSION, language: 'kn', ai: true }, cookie).expect(200);
     await api.patch('/me', { name: TAILOR.applicantName }, cookie).expect(200);
     const started = await api.post('/applications', {}, cookie).expect(200);
     return { cookie, id: started.body.application.id as string };

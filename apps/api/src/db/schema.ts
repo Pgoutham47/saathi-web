@@ -88,6 +88,26 @@ export const consents = pgTable(
 );
 
 /**
+ * The person's own yes to AI: their answers, documents, statements and file sent to Claude (Anthropic, in the USA).
+ * Separate from the notice and off until they say yes on their own phone; a helper can't give it. Withdrawn at any time.
+ * Holds no personal details, so it is kept as proof after an account is deleted.
+ */
+export const aiConsents = pgTable(
+  'ai_consents',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    noticeVersion: text('notice_version').notNull(),
+    language: text('language', { enum: LANGUAGES }).notNull(),
+    givenAt: at('given_at').notNull().defaultNow(),
+    withdrawnAt: at('withdrawn_at'),
+  },
+  (t) => [index('ai_consents_user_id_idx').on(t.userId)],
+);
+
+/**
  * The history log: every important action, who did it, to whom, and when.
  * Never holds personal details (no phone numbers, names or document data): only ids and what happened.
  */

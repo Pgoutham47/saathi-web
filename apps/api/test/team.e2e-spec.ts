@@ -75,7 +75,7 @@ describe('The agent team: income detective', () => {
   async function applicant() {
     const api = client(app);
     const { cookie } = await signInWithPhone(app, undefined, 'kn');
-    await api.post('/consent', { noticeVersion: CURRENT_NOTICE_VERSION, language: 'kn' }, cookie).expect(200);
+    await api.post('/consent', { noticeVersion: CURRENT_NOTICE_VERSION, language: 'kn', ai: true }, cookie).expect(200);
     await api.patch('/me', { name: TAILOR.applicantName }, cookie).expect(200);
     const started = await api.post('/applications', {}, cookie).expect(200);
     return { cookie, id: started.body.application.id as string };
@@ -96,6 +96,36 @@ describe('The agent team: income detective', () => {
     for (const [k, v] of Object.entries(fields)) req = req.field(k, v);
     return req.attach('file', file, fileName);
   }
+
+  it('sends nothing to the AI until the owner says yes, and stops again when they say no', async () => {
+    const api = client(app);
+    const { cookie } = await signInWithPhone(app, undefined, 'kn');
+    // Agreeing to the notice alone is not a yes to AI.
+    expect((await api.post('/consent', { noticeVersion: CURRENT_NOTICE_VERSION, language: 'kn' }, cookie).expect(200)).body.ai).toBe(false);
+    expect((await api.get('/consent/ai', cookie).expect(200)).body).toMatchObject({ allowed: false });
+    const id = (await api.post('/applications', {}, cookie).expect(200)).body.application.id as string;
+    await upload(id, cookie, canaraCsv(tailorFixture()), 'canara.csv', { kind: 'statement' }).expect(201);
+    const before = detective.packs.length;
+
+    expect((await api.get(`/applications/${id}/team`, cookie).expect(200)).body).toMatchObject({ status: 'off', aiOff: true, report: null });
+    expect(await team.runDetective(id)).toBe('skipped');
+    expect(detective.packs.length).toBe(before);
+
+    await api.put('/consent/ai', { allow: true }, cookie).expect(200);
+    expect((await api.get(`/applications/${id}/team`, cookie).expect(200)).body).toMatchObject({ status: 'waiting', aiOff: false });
+    expect(await team.runDetective(id)).toBe('ran');
+    expect(detective.packs.length).toBe(before + 1);
+
+    expect((await api.put('/consent/ai', { allow: false }, cookie).expect(200)).body.allowed).toBe(false);
+    // The last report is hidden too: the screen only says AI is off.
+    expect((await api.get(`/applications/${id}/team`, cookie).expect(200)).body).toMatchObject({ status: 'off', aiOff: true, report: null, questions: [] });
+
+    // Withdrawing consent also ends the yes to AI; agreeing again starts with AI off.
+    await api.put('/consent/ai', { allow: true }, cookie).expect(200);
+    await api.post('/consent/withdraw', {}, cookie).expect(200);
+    await api.post('/consent', { noticeVersion: CURRENT_NOTICE_VERSION, language: 'kn' }, cookie).expect(200);
+    expect((await api.get('/consent/ai', cookie).expect(200)).body.allowed).toBe(false);
+  });
 
   it('reads the proof, writes a story with its evidence, asks, and looks again after the answer', async () => {
     const api = client(app);

@@ -74,12 +74,14 @@ export class TeamService implements OnModuleInit, OnModuleDestroy {
 
   /** The team's work on an application, for the applicant or the helper acting for them. Starts a run if one is due. */
   async view(applicationId: string, user: User) {
-    await this.mine(applicationId, user);
+    const application = await this.mine(applicationId, user);
     const [docs, row] = await Promise.all([this.incomeRepo.list(applicationId), this.row(applicationId)]);
+    // The owner said no to AI (or hasn't said yes): nothing is sent, and the screen says how to turn it on.
+    const aiOff = !!this.detective && !(await this.consent.aiAllowed(application.userId));
     const questions = row?.questions ?? [];
     let status: TeamStatus | 'none' = this.running.has(applicationId) ? 'running' : (row?.status ?? 'waiting');
     if (!docs.length) status = 'none';
-    else if (!this.detective) status = 'off';
+    else if (!this.detective || aiOff) status = 'off';
     else if (status === 'running' && row?.startedAt && Date.now() - row.startedAt.getTime() > STALE_RUN_MS) {
       // A run that never finished (the server restarted): start again.
       status = 'waiting';
@@ -94,11 +96,13 @@ export class TeamService implements OnModuleInit, OnModuleDestroy {
       agent: 'income_detective' as const,
       status,
       /** The last report, also while a new one is being written (the screen says it is being updated). */
-      report: status === 'none' ? null : (row?.report ?? null),
-      questions: status === 'none' ? [] : questions,
+      report: status === 'none' || aiOff ? null : (row?.report ?? null),
+      questions: status === 'none' || aiOff ? [] : questions,
       error: status === 'failed' ? row?.error ?? null : null,
       finishedAt: row?.finishedAt ?? null,
       photos: photosAllowed(),
+      /** Off because the owner hasn't said yes to AI (not because the server has it off). */
+      aiOff,
     };
   }
 
@@ -108,6 +112,9 @@ export class TeamService implements OnModuleInit, OnModuleDestroy {
    */
   async storyFor(applicationId: string): Promise<{ story: FileIncomeStory | null; working: boolean }> {
     if (!this.detective) return { story: null, working: false };
+    // No yes to AI, no AI story in the file.
+    const [application] = await this.db.select({ userId: applications.userId }).from(applications).where(eq(applications.id, applicationId));
+    if (!application || !(await this.consent.aiAllowed(application.userId))) return { story: null, working: false };
     const [docs, row] = await Promise.all([this.incomeRepo.list(applicationId), this.row(applicationId)]);
     if (!docs.length) return { story: null, working: false };
     const current = !!row && row.inputDigest === inputDigest(docs, row.questions);
@@ -181,7 +188,7 @@ export class TeamService implements OnModuleInit, OnModuleDestroy {
     const [application] = await this.db.select().from(applications).where(eq(applications.id, applicationId));
     if (!application || application.closedAt) return 'skipped';
     if (await this.interview.isSent(applicationId)) return 'skipped';
-    if (!(await this.consent.current(application.userId))) return 'skipped';
+    if (!(await this.consent.aiAllowed(application.userId))) return 'skipped';
     const user = await this.users.findById(application.userId);
     if (!user) return 'skipped';
 

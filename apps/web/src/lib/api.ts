@@ -28,7 +28,16 @@ export interface Notice {
   rights: string[];
   complain: string;
   agree: string;
+  /** The separate, optional yes to AI (data goes to the USA), shown unticked. */
+  aiChoice: string;
+  aiChoiceHint: string;
   grievanceContact: string | null;
+}
+
+/** The person's own yes to AI, and what this server would use it for. */
+export interface AiChoice {
+  allowed: boolean;
+  features: { chat: boolean; reading: boolean; team: boolean };
 }
 
 export interface HistoryEvent {

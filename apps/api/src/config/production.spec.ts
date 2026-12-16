@@ -11,6 +11,7 @@ const good = {
   GRIEVANCE_EMAIL: 'grievance@example.in',
   AGENT_MODE: 'scripted',
   DOCUMENT_READER: 'none',
+  TEAM_MODE: 'off',
   OBSERVE_APP_KEY: 'k',
   INCOME_TRUSTED_CERTS: '/etc/saathi/banks.pem',
 };
@@ -48,7 +49,16 @@ describe('production config check', () => {
     expect(checkProductionConfig({ ...good, AGENT_MODE: undefined }).errors.join()).toMatch(/AGENT_MODE/);
     expect(checkProductionConfig({ ...good, DOCUMENT_READER: undefined }).errors.join()).toMatch(/DOCUMENT_READER/);
     expect(checkProductionConfig({ ...good, AGENT_MODE: 'claude' }).errors.join()).toMatch(/ANTHROPIC_API_KEY/);
-    expect(checkProductionConfig({ ...good, AGENT_MODE: 'claude', ANTHROPIC_API_KEY: 'k' }).errors).toEqual([]);
+    expect(checkProductionConfig({ ...good, AGENT_MODE: 'claude', ANTHROPIC_API_KEY: 'k', ANTHROPIC_ZDR: 'yes' }).errors).toEqual([]);
+  });
+
+  it('keeps Claude off until zero data retention is signed, and needs TEAM_MODE set on purpose', () => {
+    expect(checkProductionConfig({ ...good, TEAM_MODE: undefined }).errors.join()).toMatch(/TEAM_MODE/);
+    expect(checkProductionConfig({ ...good, TEAM_PHOTOS: 'yes' }).errors.join()).toMatch(/TEAM_PHOTOS/);
+    for (const on of [{ AGENT_MODE: 'claude' }, { DOCUMENT_READER: 'claude' }, { TEAM_MODE: 'claude' }]) {
+      expect(checkProductionConfig({ ...good, ...on, ANTHROPIC_API_KEY: 'k' }).errors.join()).toMatch(/ANTHROPIC_ZDR/);
+      expect(checkProductionConfig({ ...good, ...on, ANTHROPIC_API_KEY: 'k', ANTHROPIC_ZDR: 'yes' }).errors).toEqual([]);
+    }
   });
 
   it('needs the grievance contact and refuses the fake-data switch', () => {

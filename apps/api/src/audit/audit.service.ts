@@ -14,6 +14,8 @@ export type AuditAction =
   | 'language.changed'
   | 'consent.given'
   | 'consent.withdrawn'
+  | 'ai.allowed'
+  | 'ai.stopped'
   | 'data.deleted'
   | 'application.started'
   | 'answers.saved'

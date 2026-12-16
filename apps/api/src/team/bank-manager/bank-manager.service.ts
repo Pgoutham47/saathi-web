@@ -60,9 +60,11 @@ export class BankManagerService implements OnModuleDestroy {
     const file = await this.fileFor(applicationId, user);
     const row = file ? await this.row(applicationId) : null;
     const current = !!file && !!row && row.inputDigest === file.digest;
+    // The owner hasn't said yes to AI: no review is written or shown, and the screen says how to turn it on.
+    const aiOff = !!file && !!this.manager && !(await this.ownerAllowsAi(applicationId));
     let status: TeamStatus | 'none' | 'sent' = this.running.has(applicationId) ? 'running' : (row?.status ?? 'waiting');
     if (!file) status = 'none';
-    else if (!this.manager) status = 'off';
+    else if (!this.manager || aiOff) status = 'off';
     // Nothing runs after sending.
     else if (file.sentAt) status = 'sent';
     // The review page opens only once every needed document is in: until then, no review.
@@ -77,7 +79,7 @@ export class BankManagerService implements OnModuleDestroy {
       status = 'waiting';
       if (!file.storyWorking) this.schedule(applicationId, file.digest);
     }
-    const report = status === 'none' ? null : ((row?.report as BankManagerReport | null | undefined) ?? null);
+    const report = status === 'none' || aiOff ? null : ((row?.report as BankManagerReport | null | undefined) ?? null);
     return {
       agent: AGENT,
       status,
@@ -89,6 +91,8 @@ export class BankManagerService implements OnModuleDestroy {
       waitingForDocuments: status === 'waiting' && !!file && file.missing.length > 0,
       /** The income detective is still writing its story into the file: the review waits for it. */
       waitingForStory: status === 'waiting' && !!file?.storyWorking && file.missing.length === 0,
+      /** Off because the owner hasn't said yes to AI (not because the server has it off). */
+      aiOff,
       error: status === 'failed' ? (row?.error ?? null) : null,
       finishedAt: row?.finishedAt ?? null,
     };
@@ -139,7 +143,7 @@ export class BankManagerService implements OnModuleDestroy {
     const [application] = await this.db.select().from(applications).where(eq(applications.id, applicationId));
     if (!application || application.closedAt) return 'skipped';
     const user = await this.users.findById(application.userId);
-    if (!user || !(await this.consent.current(user.id))) return 'skipped';
+    if (!user || !(await this.consent.aiAllowed(user.id))) return 'skipped';
     const file = await this.fileFor(applicationId, user).catch(() => null);
     if (!file || file.sentAt || file.missing.length > 0) return 'skipped';
     if (file.storyWorking) {
@@ -184,6 +188,11 @@ export class BankManagerService implements OnModuleDestroy {
       if (error instanceof ConflictException && error.message === 'choose-first') return null;
       throw error;
     }
+  }
+
+  private async ownerAllowsAi(applicationId: string) {
+    const [application] = await this.db.select({ userId: applications.userId }).from(applications).where(eq(applications.id, applicationId));
+    return !!application && (await this.consent.aiAllowed(application.userId));
   }
 
   private async row(applicationId: string) {

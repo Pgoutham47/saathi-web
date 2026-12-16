@@ -67,9 +67,11 @@ export class EscapeService implements OnModuleInit, OnModuleDestroy {
     const [inputs, row, sent] = await Promise.all([this.inputs(application), this.row(applicationId), this.interview.isSent(applicationId)]);
     const numbers = escapeNumbers(inputs);
     const questions = row?.questions ?? [];
+    // The owner hasn't said yes to AI: the fixed numbers still show, but no plan is written or shown.
+    const aiOff = !!this.planner && !(await this.consent.aiAllowed(application.userId));
     let status: TeamStatus | 'none' = this.running.has(applicationId) ? 'running' : (row?.status ?? 'waiting');
     if (!hasCostlyLoan(numbers)) status = 'none';
-    else if (!this.planner) status = 'off';
+    else if (!this.planner || aiOff) status = 'off';
     else if (sent) {
       // The file went: the last plan stays as it was.
       if (status === 'running' || status === 'waiting') status = row?.report ? 'done' : 'none';
@@ -89,8 +91,10 @@ export class EscapeService implements OnModuleInit, OnModuleDestroy {
       /** Fixed code's numbers as they are now: the screen shows them even before the plan is written. */
       numbers: none ? null : numbers,
       /** The last plan, also while a new one is being written. */
-      report: none ? null : ((row?.report as EscapePlan | null) ?? null),
-      questions: none ? [] : questions,
+      report: none || aiOff ? null : ((row?.report as EscapePlan | null) ?? null),
+      questions: none || aiOff ? [] : questions,
+      /** Off because the owner hasn't said yes to AI (not because the server has it off). */
+      aiOff,
       error: status === 'failed' ? (row?.error ?? null) : null,
       finishedAt: row?.finishedAt ?? null,
     };
@@ -163,7 +167,7 @@ export class EscapeService implements OnModuleInit, OnModuleDestroy {
     const [application] = await this.db.select().from(applications).where(eq(applications.id, applicationId));
     if (!application || application.closedAt) return 'skipped';
     if (await this.interview.isSent(applicationId)) return 'skipped';
-    if (!(await this.consent.current(application.userId))) return 'skipped';
+    if (!(await this.consent.aiAllowed(application.userId))) return 'skipped';
     const user = await this.users.findById(application.userId);
     if (!user) return 'skipped';
 

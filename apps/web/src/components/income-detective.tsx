@@ -24,6 +24,8 @@ type Cited =
 export interface TeamView {
   agent: "income_detective";
   status: "none" | "waiting" | "running" | "done" | "failed" | "off";
+  /** Off because the owner hasn't said yes to AI; they can turn it on in Me. */
+  aiOff?: boolean;
   report: {
     summary: Said;
     points: { claim: Said; evidence: string[]; strength: "strong" | "medium" | "weak" }[];
@@ -124,7 +126,7 @@ export function IncomeDetective({ applicationId, version, photoKindLabel }: { ap
         <p className="text-ink-soft">{t("teamIntro")}</p>
       </div>
 
-      {view.status === "off" && <p className="text-ink-soft">{t("teamOff")}</p>}
+      {view.status === "off" && <p className="text-ink-soft">{t(view.aiOff ? "aiOffCard" : "teamOff")}</p>}
 
       {working && (
         <p className="flex items-center gap-2 text-ink-soft" role="status">

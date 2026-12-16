@@ -43,6 +43,8 @@ interface EscapeNumbers {
 export interface EscapeView {
   agent: "moneylender_escape";
   status: "none" | "waiting" | "running" | "done" | "failed" | "off";
+  /** Off because the owner hasn't said yes to AI; they can turn it on in Me. */
+  aiOff?: boolean;
   numbers: EscapeNumbers | null;
   report: { summary: Said; steps: { text: Said; loans: string[] }[]; risks: { text: Said; loans: string[] }[] } | null;
   questions: { id: string; question: Said; about: string[]; answer: string | null }[];
@@ -157,7 +159,7 @@ export function MoneylenderEscape({ applicationId, version }: { applicationId: s
         <p>{t("escapeRule")}</p>
       </Notice>
 
-      {view.status === "off" && <p className="text-ink-soft">{t("escapeOff")}</p>}
+      {view.status === "off" && <p className="text-ink-soft">{t(view.aiOff ? "aiOffCard" : "escapeOff")}</p>}
 
       {working && (
         <p className="flex items-center gap-2 text-ink-soft" role="status">

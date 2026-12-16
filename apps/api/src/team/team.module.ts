@@ -6,12 +6,11 @@ import { UsersModule } from '../users/users.module.js';
 import { ClaudeDetective, type Detective } from './income-detective/detective.js';
 import { TeamController } from './team.controller.js';
 import { DETECTIVE, TeamService } from './team.service.js';
+import { teamOn } from './team-mode.js';
 
-/** Claude when it is on (AGENT_MODE=claude, or an ANTHROPIC_API_KEY); otherwise the team is off and the screen says so. */
+/** Claude when the team is on (TEAM_MODE, see team-mode.ts); otherwise the team is off and the screen says so. */
 export function chooseDetective(env: NodeJS.ProcessEnv = process.env): Detective | null {
-  if (env.AGENT_MODE === 'scripted') return null;
-  if (env.AGENT_MODE === 'claude' || env.ANTHROPIC_API_KEY) return new ClaudeDetective();
-  return null;
+  return teamOn(env) ? new ClaudeDetective() : null;
 }
 
 /**

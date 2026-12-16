@@ -46,7 +46,15 @@ export function checkProductionConfig(env: Env): ConfigCheck {
   // Sending answers or document photos to Claude sends personal data outside India. It must be a deliberate choice.
   if (env.AGENT_MODE !== 'claude' && env.AGENT_MODE !== 'scripted') errors.push('AGENT_MODE must be set to "claude" or "scripted" in production (Claude sends answers outside India).');
   if (env.DOCUMENT_READER !== 'claude' && env.DOCUMENT_READER !== 'none') errors.push('DOCUMENT_READER must be set to "claude" or "none" in production (Claude sends document photos outside India).');
-  if ((env.AGENT_MODE === 'claude' || env.DOCUMENT_READER === 'claude') && !env.ANTHROPIC_API_KEY) errors.push('AGENT_MODE or DOCUMENT_READER is "claude" but ANTHROPIC_API_KEY is not set.');
+  if (env.TEAM_MODE !== 'claude' && env.TEAM_MODE !== 'off') errors.push('TEAM_MODE must be set to "claude" or "off" in production (the agent team sends applications outside India).');
+  if (env.TEAM_PHOTOS && env.TEAM_PHOTOS !== 'claude' && env.TEAM_PHOTOS !== 'none') errors.push('TEAM_PHOTOS must be "claude" or "none".');
+  const claudeOn = env.AGENT_MODE === 'claude' || env.DOCUMENT_READER === 'claude' || env.TEAM_MODE === 'claude';
+  if (claudeOn && !env.ANTHROPIC_API_KEY) errors.push('AGENT_MODE, DOCUMENT_READER or TEAM_MODE is "claude" but ANTHROPIC_API_KEY is not set.');
+  // RBI digital lending: loan data processed outside India must be deleted there within 24 hours. Anthropic's standard
+  // terms keep API data longer, so Claude may only be on once zero data retention (and a data processing agreement) is in writing.
+  if (claudeOn && env.ANTHROPIC_ZDR !== 'yes') {
+    errors.push('Claude is on (AGENT_MODE, DOCUMENT_READER or TEAM_MODE) but ANTHROPIC_ZDR is not "yes": set it only once zero data retention and a data processing agreement with Anthropic are signed.');
+  }
 
   if (env.SEED_FAKE_DATABASES) errors.push('SEED_FAKE_DATABASES must not be set in production.');
   if (env.STAFF_PASSWORD) warnings.push('STAFF_PASSWORD is set in the environment; remove it after creating staff accounts.');
